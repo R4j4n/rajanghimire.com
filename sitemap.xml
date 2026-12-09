@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://rajanghimire.com/</loc></url>
+<url><loc>https://rajanghimire.com/blog/</loc><lastmod>2023-10-07</lastmod></url>
+<url><loc>https://rajanghimire.com/blog/kv-cache/</loc><lastmod>2023-10-07</lastmod></url>
+<url><loc>https://rajanghimire.com/blog/text-decoding/</loc><lastmod>2023-09-15</lastmod></url>
+<url><loc>https://rajanghimire.com/blog/llama-adapter/</loc><lastmod>2023-09-08</lastmod></url>
+<url><loc>https://rajanghimire.com/blog/llama/</loc><lastmod>2023-08-20</lastmod></url>
+<url><loc>https://rajanghimire.com/blog/semantic-segmentation/</loc><lastmod>2023-07-25</lastmod></url>
+<url><loc>https://rajanghimire.com/blog/quantization/</loc><lastmod>2023-07-15</lastmod></url>
+<url><loc>https://rajanghimire.com/blog/lora/</loc><lastmod>2023-03-06</lastmod></url>
+<url><loc>https://rajanghimire.com/blog/vision-transformer/</loc><lastmod>2023-02-06</lastmod></url>
+</urlset>

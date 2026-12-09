@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#000000" />
+<meta name="color-scheme" content="dark" />
+<title>Supercharge Your LLaMA: Fine-Tuning Made Effortless and Efficient 🚀 — Rajan Ghimire</title>
+<meta name="description" content="Efficiency and versatility of the LLaMA-Adapter from scratch." />
+<meta name="author" content="Rajan Ghimire" />
+<link rel="canonical" href="https://rajanghimire.com/blog/llama-adapter/" />
+<meta property="og:title" content="Supercharge Your LLaMA: Fine-Tuning Made Effortless and Efficient 🚀 — Rajan Ghimire" />
+<meta property="og:description" content="Efficiency and versatility of the LLaMA-Adapter from scratch." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://rajanghimire.com/blog/llama-adapter/" />
+<meta property="og:site_name" content="Rajan Ghimire" />
+<meta property="og:image" content="https://rajanghimire.com/img/hero.png" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Supercharge Your LLaMA: Fine-Tuning Made Effortless and Efficient 🚀 — Rajan Ghimire" />
+<meta name="twitter:description" content="Efficiency and versatility of the LLaMA-Adapter from scratch." />
+<link rel="icon" href="/img/hero.png" type="image/png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/blog/katex/katex.min.css" />
+<link rel="stylesheet" href="/blog/blog.css" />
+<meta property="article:published_time" content="2023-09-08" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Supercharge Your LLaMA: Fine-Tuning Made Effortless and Efficient 🚀","description":"Efficiency and versatility of the LLaMA-Adapter from scratch.","datePublished":"2023-09-08","author":{"@type":"Person","name":"Rajan Ghimire","url":"https://rajanghimire.com/"},"mainEntityOfPage":"https://rajanghimire.com/blog/llama-adapter/","keywords":"Natural Language Processing, PyTorch, Large Language Models"}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-67Y8TD8GHE"></script>
+    <script>
+      window.dataLayer = window.dataLayer || []
+      function gtag() { dataLayer.push(arguments) }
+      gtag('js', new Date())
+      gtag('config', 'G-67Y8TD8GHE')
+    </script>
+</head>
+<body id="top">
+<header class="top mono">
+<a class="top-mark" href="/" aria-label="Rajan Ghimire — home"><i></i>Rajan Ghimire</a>
+<nav class="top-links" aria-label="Primary">
+<a href="/blog/">Writing</a>
+<a href="/#work">Work</a>
+<a href="/#contact">Contact</a>
+</nav>
+</header>
+<main class="wrap">
+<article>
+<header class="masthead">
+<p class="index mono"><b>06</b><a href="/blog/">Writing</a><time datetime="2023-09-08">08 Sep 2023</time><span>10 min read</span></p>
+<h1 class="post-title display">Supercharge Your LLaMA: Fine-Tuning Made Effortless and Efficient 🚀</h1>
+<p class="lead">Efficiency and versatility of the LLaMA-Adapter from scratch.</p>
+<ul class="chips mono"><li>Natural Language Processing</li><li>PyTorch</li><li>Large Language Models</li></ul>
+</header>
+<div class="dots" aria-hidden="true"></div>
+<div class="post">
+<aside class="toc" aria-label="Contents">
+<p class="mono">Contents</p>
+<ol>
+<li><a href="#prompt-tuning-and-prefix-tuning">Prompt Tuning And Prefix Tuning</a></li>
+<li><a href="#adapter">Adapter:</a></li>
+<li><a href="#llama-adapter">LLaMA-Adapter</a></li>
+<li><a href="#implementing-llama-adapter">Implementing LLaMA-Adapter:</a></li>
+<li><a href="#prepare-dateset">Prepare Dateset:</a></li>
+<li><a href="#running-the-fine-tuning-source">Running the fine-tuning: source</a></li>
+<li><a href="#test-the-model">Test the model</a></li>
+<li><a href="#finetune-on-custom-data-source">Finetune on custom data. source</a></li>
+</ol>
+</aside>
+<div class="prose">
+<p><img src="/blog/img/adapter/gjxwnynOPtfBMJDIysnR--1--mcvcl.jpg" alt="" loading="lazy" decoding="async"></p>
+<p>In this blog, we'll core concepts behind the <a href="https://arxiv.org/abs/2303.16199" target="_blank" rel="noreferrer noopener">LLaMA-Adapter: Efficient Fine-tuning of Language Models with Zero-init Attention</a>, diving into its use of zero-init attention and how it blends new instructional cues without compromising pre-existing knowledge. We will also cover the practical implementation of the LLaMa-Aadapter.</p>
+<p>To facilitate understanding, let's cover the concepts like Prompt Tuning, Prefix Tuning, and Adapter that collectively form the core of LLaMA-Adapter, empowe­ring it with unique capabilities and efficiencies.</p>
+<p>As we move forward, any <em><strong>italic text</strong></em> you come across indicates direct quotations from the original paper or other resources</p>
+<h3 id="prompt-tuning-and-prefix-tuning">Prompt Tuning And Prefix Tuning</h3>
+<p><strong>Prompt Tuning</strong></p>
+<p>To fine-tune a pre-trained language model, you can add a customized prompt or instruction (Hard Prompting) to the input data before feeding it into the model. This prompt can be a single word, a phrase, or a sentence that directs the model to produce a particular kind of output. By doing so, you're essentially giving the model a clear direction or guidance on what kind of response it should generate. Similarly, we can provide the model with a few examples of the desired output along with a clear indication of the task at hand. This approach allows the model to learn from the provided examples and adapt its responses accordingly. Think of it as giving the model a road map or a set of guidelines to follow, which helps it better understand what you want it to do. For example,</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>Below <span class="hljs-keyword">is</span> an instruction that describes a task. Write a response that 
+appropriately completes the request.
+
+<span class="hljs-comment">### Instruction:</span>
+Create an array of length <span class="hljs-number">5</span> which contains <span class="hljs-built_in">all</span> even numbers between <span class="hljs-number">1</span> 
+<span class="hljs-keyword">and</span> <span class="hljs-number">10.</span>
+
+<span class="hljs-comment">### Response:</span>
+arr = [<span class="hljs-number">2</span>, <span class="hljs-number">4</span>, <span class="hljs-number">6</span>, <span class="hljs-number">8</span>, <span class="hljs-number">10</span>]
+</code></pre></div>
+<p><strong>Prefix Tuning</strong></p>
+<p>In prefix-tuning, the model is given a few examples of text inputs accompanied by a prefix that defines the task at hand. These soft prompts serve as a means of guiding the model without explicitly stating the instructions. However, unlike hard prompts, soft prompts are not easily interpretable since they rely on complex embeddings derived from the larger model. Their advantage lies in their ability to function as a substitute for additional training data, allowing the model to discover relevant prompts for a specific task. Yet, their opacity raises questions about their transparency and interpretability.</p>
+<p><em>According to the original <a href="https://arxiv.org/abs/2101.00190" target="_blank" rel="noreferrer noopener">prefix tuning</a> paper, prefix tuning achieves comparable modeling performance to finetuning all layers while only requiring the training of 0.1% of the parameters — the experiments were based on GPT-2 models. Moreover, in many cases, prefix tuning even outperformed the finetuning of all layers, which is likely because fewer parameters are involved, which helps reduce overfitting on smaller target datasets.</em> <a href="https://lightning.ai/pages/community/article/understanding-llama-adapters/" target="_blank" rel="noreferrer noopener">source</a></p>
+<figure><img src="/blog/img/adapter/Multi_head_self_attention_(2).png" alt="Multi head self attention (2).png" loading="lazy" decoding="async"><figcaption><em>Transformer with prefix tuning</em></figcaption></figure>
+<h3 id="adapter">Adapter:</h3>
+<p><em>Both Prefix-tuning and Adapter introduce additional parameters to each transformer block. However, instead of the prefixing technique employed in prefix tuning, the adapter method diverges by incorporating adapter layers at two designated positions, as illustrated in the figure below.</em></p>
+<p><img src="/blog/img/adapter/Adapter.png" alt="Adapter.png" loading="lazy" decoding="async"></p>
+<p><em>The architecture of the adapter module and its integration with the Transformer. Left: We add the adapter module twice to each Transformer layer: after the projection following multiheaded attention and after the two feed-forward layers. Right: The adapter consists of a bottleneck that contains few parameters relative to the attention and feedforward layers in the original model.
+The adapter also contains a skip-connection. During adapter tuning, the green layers are trained on the downstream data, this includes the adapter, the layer normalization parameters, and the final classification layer (not shown in the figure). <a href="https://arxiv.org/pdf/1902.00751.pdf" target="_blank" rel="noreferrer noopener">source</a></em></p>
+<p>According to the paper:</p>
+<p>Adapters demonstrate their effectiveness by transferring a pre-trained BERT Transformer model to various text classification tasks, achieving near state-of-the-art performance. Importantly, they do this while adding only a minimal number of task-specific parameters per task, typically a fraction of what fine-tuning would require. For example, on the GLUE benchmark, adapters achieve nearly the same performance as full fine-tuning, by training of 3.6% of the parameters per task, compared to fine-tuning which trains 100% of the parameters for each task.</p>
+<h3 id="llama-adapter">LLaMA-Adapter</h3>
+<p>The LLaMa adapter extends the ideas of prefix tuning and the original adapter method and introduce a set of adaptable prompts. These prompts are like clues that help the model better understand the instructions it's given. They're added to the word tokens at higher transformer layers. This approach allows the model to grasp the context of the instructions more effectively.</p>
+<p>LLaMA-Adapter also introduces a zero-initialized attention mechanism with zero gating. This mechanism injects the new instructional cues into LLaMA, all while preserving its pre-trained knowledge. In other words, it adapts without forgetting what it already knows, making it a versatile and powerful language model.</p>
+<p><strong>How does it work?</strong></p>
+<p>Some Notations:</p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>:</mo></mrow><annotation encoding="application/x-tex">N :</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span></span></span></span> layers of the transformer.</p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>:</mo></mrow><annotation encoding="application/x-tex">L :</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span></span></span></span> Topmost layers of the transformer.</p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>:</mo></mrow><annotation encoding="application/x-tex">M :</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span></span></span></span> length of  word token</p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>l</mi></msub><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>K</mi><mo>×</mo><mi>C</mi></mrow></msup></mrow><annotation encoding="application/x-tex">P_l \in \mathbb{R}^{K \times C}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8413em;"></span><span class="mord"><span class="mord mathbb">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">K</span><span class="mbin mtight">×</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span></span></span></span></span></span></span></span>  : Set of learnable adaption prompts for instruction-following fine-tuning. <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> denoting the prompt length for each layer, and <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> equals the feature dimension of LLaMA’s transformer.</p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>S</mi><mi>l</mi><mi>K</mi></msubsup><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>K</mi><mo>×</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">S_{l}^{K} \in \mathbb{R}^{K \times 1}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.1244em;vertical-align:-0.2831em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-2.4169em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">K</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2831em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8413em;"></span><span class="mord"><span class="mord mathbb">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">K</span><span class="mbin mtight">×</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span> and <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>S</mi><mi>l</mi><mrow><mi>M</mi><mo>+</mo><mn>1</mn></mrow></msubsup><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mo stretchy="false">(</mo><mi>M</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>×</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">S_{l}^{M+1} \in \mathbb{R}^{(M+1) \times 1}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.1828em;vertical-align:-0.3013em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8815em;"><span style="top:-2.3987em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span></span></span></span><span style="top:-3.1031em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">M</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3013em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.888em;"></span><span class="mord"><span class="mord mathbb">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.888em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight" style="margin-right:0.109em;">M</span><span class="mbin mtight">+</span><span class="mord mtight">1</span><span class="mclose mtight">)</span><span class="mbin mtight">×</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span> <em>denote the attention scores of <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> adaption prompts and  <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">M + 1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> word tokens.</em></p>
+<p><em>LLaMA-Adapter inserts the prompts into the topmost <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi></mrow><annotation encoding="application/x-tex">L</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span></span></span></span> layers of the transformer  <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>L</mi><mo>≤</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(L ≤ N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">L</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span>.</em></p>
+<p><strong>Zero-initialized Attention and Gating factor  :</strong></p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>S</mi><mi>l</mi><mi>K</mi></msubsup><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>K</mi><mo>×</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">S_{l}^{K} \in \mathbb{R}^{K \times 1}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.1244em;vertical-align:-0.2831em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-2.4169em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">K</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2831em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8413em;"></span><span class="mord"><span class="mord mathbb">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">K</span><span class="mbin mtight">×</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span> <em>represents how much information the learnable prompt contributes which probably causes disturbance in the early training stage. To this end, we adopt a learnable gating factor, denoted as</em> <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mi>l</mi></mrow><annotation encoding="application/x-tex">gl</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span></span></span></span> <em>, to adaptively control the importance of <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>S</mi><mi>l</mi><mi>k</mi></msubsup></mrow><annotation encoding="application/x-tex">S_l^k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.1322em;vertical-align:-0.2831em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-2.4169em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2831em;"><span></span></span></span></span></span></span></span></span></span> in the attention.</em></p>
+<p><em>If the adaption prompts are randomly initialized, they might bring disturbance to the word tokens
+at the beginning of training, which harms the fine-tuning stability and effectiveness. Considering this, we modify the vanilla attention mechanisms at the last L transformer layers to zero-initialized attention.</em></p>
+<p><em>Initialized by zero, <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mi>l</mi></mrow><annotation encoding="application/x-tex">gl</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span></span></span></span> can firstly eliminate the influence of under-fitted prompts, and then increase its magnitude for providing more instruction semantics to LLaMA.</em></p>
+<p><em>Therefore, we independently apply the soft-max functions to the two components and multiply the-first term by <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mi>l</mi></mrow><annotation encoding="application/x-tex">gl</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span></span></span></span>, formulated as:</em> <a href="https://arxiv.org/abs/2303.16199" target="_blank" rel="noreferrer noopener">source</a></p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>S</mi><mi>l</mi><mi>g</mi></msubsup><mo>=</mo><msup><mrow><mo fence="true">[</mo><mi mathvariant="normal">softmax</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><msubsup><mi>S</mi><mi>l</mi><mi>K</mi></msubsup><mo fence="true">)</mo></mrow><mo>⋅</mo><msub><mi>g</mi><mi>l</mi></msub><mo separator="true">;</mo><mspace width="1em"/><mi mathvariant="normal">softmax</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><msubsup><mi>S</mi><mi>l</mi><mrow><mi>M</mi><mo>+</mo><mn>1</mn></mrow></msubsup><mo fence="true">)</mo></mrow><mo fence="true">]</mo></mrow><mi>T</mi></msup></mrow><annotation encoding="application/x-tex">
+S_{l}^{g}=\left[\operatorname{softmax}\left(S_{l}^{K}\right) \cdot g_{l} ; \quad \operatorname{softmax}\left(S_{l}^{M+1}\right)\right]^{T}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0836em;vertical-align:-0.3013em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7823em;"><span style="top:-2.3987em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span></span></span></span><span style="top:-3.1809em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">g</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3013em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.4726em;vertical-align:-0.35em;"></span><span class="minner"><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">[</span></span><span class="mop"><span class="mord mathrm">softmax</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.453em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span></span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">K</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">;</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mord mathrm">softmax</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.4086em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0197em;">l</span></span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">M</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2914em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">]</span></span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:1.1226em;"><span style="top:-3.3442em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span></span></span></span></span></span></span></span></span></p>
+<figure><img src="/blog/img/adapter/Query.png" alt="Query.png" loading="lazy" decoding="async"><figcaption><em>Transformer with LLaMA Adapter</em></figcaption></figure>
+<p><strong>LLaMA-Adapter Pseudo Code:</strong>
+This following pseudo-code resembles LLaMa-Adapter applied to a vanilla transformer. <a href="https://github.com/Motsepe-Jr/AI-research-papers-pseudo-code/blob/main/Finetune%20Papers/LLaMA_Adapter_Finetuning.ipynb" target="_blank" rel="noreferrer noopener">source</a></p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">import</span> torch 
+<span class="hljs-keyword">import</span> torch.nn <span class="hljs-keyword">as</span> nn
+<span class="hljs-keyword">from</span> torch.nn <span class="hljs-keyword">import</span> functional <span class="hljs-keyword">as</span> F
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">LLaMAAdapter</span>(nn.Module):
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, prompt_length, feature_dimension, num_layers, num_head</span>):
+        <span class="hljs-built_in">super</span>().__init__()
+
+        <span class="hljs-comment">#  Learnable Adaption Prompts</span>
+        <span class="hljs-variable language_">self</span>.prompt = nn.Embedding(prompt_length, feature_dimension)
+
+        <span class="hljs-comment"># Zero Init Attention with Gating</span>
+        <span class="hljs-variable language_">self</span>.gating_factors = nn.Parameter(torch.zeros(<span class="hljs-number">1</span>, feature_dimension))
+
+        <span class="hljs-comment"># k, q, v, projections</span>
+        <span class="hljs-variable language_">self</span>.c_attn = nn.Linear(feature_dimension, <span class="hljs-number">3</span> * feature_dimension, bias=<span class="hljs-literal">False</span>)
+
+        <span class="hljs-comment"># Output projection</span>
+        <span class="hljs-variable language_">self</span>.c_proj = nn.Linear(feature_dimension, <span class="hljs-number">3</span> * feature_dimension , bias=<span class="hljs-literal">False</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, input_tokens, attention_mask</span>):
+
+        q, k, v = <span class="hljs-variable language_">self</span>.c_attn(input_tokens).split(<span class="hljs-variable language_">self</span>.feature_dimensions, dim=<span class="hljs-number">2</span>)
+
+        <span class="hljs-comment"># Atention score for M + 1 (Word Tokens)</span>
+        y = F.scaled_dot_product_attention(q, k, v, attn_mask=attention_mask, dropout_p=<span class="hljs-number">0.1</span>)
+
+        _, prefix_key, prefix_value = <span class="hljs-variable language_">self</span>.c_attn(<span class="hljs-variable language_">self</span>.prompt).split(<span class="hljs-variable language_">self</span>.feature_dimensions, dim=<span class="hljs-number">2</span>)
+
+        <span class="hljs-comment"># Atention score for K (Adaption Prompt)</span>
+        prefix_y = F.scaled_dot_product_attention(q, prefix_key, prefix_value, attn_mask=attention_mask, dropout_p=<span class="hljs-number">0.1</span>)
+        
+        <span class="hljs-comment"># Add a learnable gating factor, to adaptively control the importance prefix_y in the attention.</span>
+        y = y + <span class="hljs-variable language_">self</span>.gating_factors * prefix_y
+        
+        y = <span class="hljs-variable language_">self</span>.c_proj(y)
+
+        <span class="hljs-keyword">return</span> y</code></pre></div>
+<h3 id="implementing-llama-adapter">Implementing LLaMA-Adapter:</h3>
+<p>Implementing the LLaMA-Adapter requires a solid understanding of the underlying LLaMa architecture. The LLaMA-Adapter builds upon this architecture. With a thorough comprehension of LLaMa and its intricacies, implementing the LLaMA-Adapter becomes a straightforward process.
+<strong>You can find my in-depth blog on LLaMa.</strong> <a href="https://r4j4n.github.io/blogs/posts/llama/" target="_blank" rel="noreferrer noopener">HERE</a>.</p>
+<p>All the codes used below are from the awesome <a href="https://github.com/Lightning-AI/lit-llama" target="_blank" rel="noreferrer noopener">lit-llama</a> repo. Let's dive into it:
+The <strong>CausalSelfAttention</strong> class:</p>
+<p>The main differences lie in how the modified class potentially handles an &quot;adaption prompt&quot; through certain layers of the attention mechanism, which isn't present in the original class. This is because as mentioned earlier, <em>LLaMA-Adapter</em> inserts the prompts into the topmost <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi></mrow><annotation encoding="application/x-tex">L</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span></span></span></span> layers of the transformer  <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>L</mi><mo>≤</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(L ≤ N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">L</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span>.* <strong>Here, we are using adapter_start_layer: int = 2.</strong></p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">LLaMAConfig</span>(llama.LLaMAConfig):
+    adapter_prompt_length: <span class="hljs-built_in">int</span> = <span class="hljs-number">10</span>
+    adapter_start_layer: <span class="hljs-built_in">int</span> = <span class="hljs-number">2</span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">CausalSelfAttention</span>(nn.Module):
+    <span class="hljs-string">&quot;&quot;&quot;A modification of `lit_llama.model.CausalSelfAttention` that adds the attention
+    over the adaption prompt.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, config: LLaMAConfig, block_idx: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-built_in">super</span>().__init__()
+        <span class="hljs-keyword">assert</span> config.n_embd % config.n_head == <span class="hljs-number">0</span>
+
+        <span class="hljs-comment"># key, query, value projections for all heads, but in a batch</span>
+        <span class="hljs-variable language_">self</span>.c_attn = nn.Linear(config.n_embd, <span class="hljs-number">3</span> * config.n_embd, bias=<span class="hljs-literal">False</span>)
+        <span class="hljs-comment"># output projection</span>
+        <span class="hljs-variable language_">self</span>.c_proj = nn.Linear(config.n_embd, config.n_embd, bias=<span class="hljs-literal">False</span>)
+        
+        <span class="hljs-keyword">if</span> block_idx &gt;= config.adapter_start_layer:
+            <span class="hljs-comment"># adapter embedding layer</span>
+            <span class="hljs-variable language_">self</span>.adapter_wte = nn.Embedding(config.adapter_prompt_length, config.n_embd)
+            <span class="hljs-comment"># gate for adaption</span>
+            <span class="hljs-variable language_">self</span>.gating_factor = torch.nn.Parameter(torch.zeros(<span class="hljs-number">1</span>))
+
+        <span class="hljs-variable language_">self</span>.n_head = config.n_head
+        <span class="hljs-variable language_">self</span>.n_embd = config.n_embd
+        <span class="hljs-variable language_">self</span>.block_size = config.block_size
+        <span class="hljs-variable language_">self</span>.block_idx = block_idx
+        <span class="hljs-variable language_">self</span>.adapter_prompt_length = config.adapter_prompt_length
+        <span class="hljs-variable language_">self</span>.adapter_start_layer = config.adapter_start_layer
+        <span class="hljs-variable language_">self</span>.rope_cache = <span class="hljs-literal">None</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x: torch.Tensor</span>) -&gt; torch.Tensor:
+        B, T, C = x.size()  <span class="hljs-comment"># batch size, sequence length, embedding dimensionality (n_embd)</span>
+
+        <span class="hljs-comment"># calculate query, key, values for all heads in batch and move head forward to be the batch dim</span>
+        q, k, v = <span class="hljs-variable language_">self</span>.c_attn(x).split(<span class="hljs-variable language_">self</span>.n_embd, dim=<span class="hljs-number">2</span>)
+
+        head_size = C // <span class="hljs-variable language_">self</span>.n_head
+        k = k.view(B, T, <span class="hljs-variable language_">self</span>.n_head, head_size).transpose(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)  <span class="hljs-comment"># (B, nh, T, hs)</span>
+        q = q.view(B, T, <span class="hljs-variable language_">self</span>.n_head, head_size).transpose(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)  <span class="hljs-comment"># (B, nh, T, hs)</span>
+        v = v.view(B, T, <span class="hljs-variable language_">self</span>.n_head, head_size).transpose(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)  <span class="hljs-comment"># (B, nh, T, hs)</span>
+
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.rope_cache <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+            <span class="hljs-comment"># cache for future forward calls</span>
+            <span class="hljs-variable language_">self</span>.rope_cache = build_rope_cache(
+                seq_len=<span class="hljs-variable language_">self</span>.block_size,
+                n_elem=<span class="hljs-variable language_">self</span>.n_embd // <span class="hljs-variable language_">self</span>.n_head, 
+                dtype=x.dtype,
+                device=x.device,
+            )
+
+        q = apply_rope(q, <span class="hljs-variable language_">self</span>.rope_cache)
+        k = apply_rope(k, <span class="hljs-variable language_">self</span>.rope_cache)
+
+        <span class="hljs-comment"># efficient attention using Flash Attention CUDA kernels</span>
+        y = F.scaled_dot_product_attention(q, k, v, attn_mask=<span class="hljs-literal">None</span>, dropout_p=<span class="hljs-number">0.0</span>, is_causal=<span class="hljs-literal">True</span>)
+
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.block_idx &gt;= <span class="hljs-variable language_">self</span>.adapter_start_layer:
+            prefix = <span class="hljs-variable language_">self</span>.adapter_wte.weight.reshape(<span class="hljs-number">1</span>, <span class="hljs-variable language_">self</span>.adapter_prompt_length, <span class="hljs-variable language_">self</span>.n_embd)
+
+            aT = prefix.size(<span class="hljs-number">1</span>)
+            _, ak, av = <span class="hljs-variable language_">self</span>.c_attn(prefix).split(<span class="hljs-variable language_">self</span>.n_embd, dim=<span class="hljs-number">2</span>)
+            ak = ak.view(<span class="hljs-number">1</span>, aT, <span class="hljs-variable language_">self</span>.n_head, head_size).repeat(B, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>).transpose(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+            av = av.view(<span class="hljs-number">1</span>, aT, <span class="hljs-variable language_">self</span>.n_head, head_size).repeat(B, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>).transpose(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+
+            amask = torch.ones(q.shape[-<span class="hljs-number">2</span>], ak.shape[-<span class="hljs-number">2</span>], dtype=torch.<span class="hljs-built_in">bool</span>, device=x.device)
+            ay = F.scaled_dot_product_attention(q, ak, av, attn_mask=amask, dropout_p=<span class="hljs-number">0.0</span>, is_causal=<span class="hljs-literal">False</span>)
+            y = y + <span class="hljs-variable language_">self</span>.gating_factor * ay
+
+        y = y.transpose(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>).contiguous().view(B, T, C)  <span class="hljs-comment"># re-assemble all head outputs side by side</span>
+
+        <span class="hljs-comment"># output projection</span>
+        y = <span class="hljs-variable language_">self</span>.c_proj(y)
+
+        <span class="hljs-keyword">return</span> y</code></pre></div>
+<p>In the modified class, there's an additional condition to check if the current block index (<strong><code>self.block_idx</code></strong>) is greater than or equal to the <strong><code>adapter_start_layer</code></strong>. If true, attention computations specific to the adapter are performed.</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-comment"># in __init__</span>
+<span class="hljs-keyword">if</span> block_idx &gt;= config.adapter_start_layer:
+    <span class="hljs-comment"># adapter embedding layer</span>
+    <span class="hljs-variable language_">self</span>.adapter_wte = nn.Embedding(config.adapter_prompt_length, config.n_embd)
+    <span class="hljs-comment"># gate for adaption</span>
+    <span class="hljs-variable language_">self</span>.gating_factor = torch.nn.Parameter(torch.zeros(<span class="hljs-number">1</span>))
+
+<span class="hljs-comment"># Forward pass</span>
+
+<span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.block_idx &gt;= <span class="hljs-variable language_">self</span>.adapter_start_layer:
+    prefix = <span class="hljs-variable language_">self</span>.adapter_wte.weight.reshape(<span class="hljs-number">1</span>, <span class="hljs-variable language_">self</span>.adapter_prompt_length, <span class="hljs-variable language_">self</span>.n_embd)
+
+    aT = prefix.size(<span class="hljs-number">1</span>)
+    _, ak, av = <span class="hljs-variable language_">self</span>.c_attn(prefix).split(<span class="hljs-variable language_">self</span>.n_embd, dim=<span class="hljs-number">2</span>)
+    ak = ak.view(<span class="hljs-number">1</span>, aT, <span class="hljs-variable language_">self</span>.n_head, head_size).repeat(B, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>).transpose(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+    av = av.view(<span class="hljs-number">1</span>, aT, <span class="hljs-variable language_">self</span>.n_head, head_size).repeat(B, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>).transpose(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+
+    amask = torch.ones(q.shape[-<span class="hljs-number">2</span>], ak.shape[-<span class="hljs-number">2</span>], dtype=torch.<span class="hljs-built_in">bool</span>, device=x.device)
+    ay = F.scaled_dot_product_attention(q, ak, av, attn_mask=amask, dropout_p=<span class="hljs-number">0.0</span>, is_causal=<span class="hljs-literal">False</span>)
+    y = y + <span class="hljs-variable language_">self</span>.gating_factor * ay</code></pre></div>
+<p>If you already have a grasp of the <strong>LLaMA-Adapter</strong> pseudocode provided above, it is pretty straightforward.</p>
+<p>The <strong><code>Block</code></strong> class:</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">Block</span>(nn.Module):
+    <span class="hljs-string">&quot;&quot;&quot;The implementation is identical to `lit_llama.model.Block` with the exception that
+    we replace the attention layer where adaption is implemented.&quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, config: LLaMAConfig, block_idx: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-built_in">super</span>().__init__()
+        <span class="hljs-variable language_">self</span>.rms_1 = RMSNorm(config.n_embd)
+        <span class="hljs-variable language_">self</span>.attn = CausalSelfAttention(config, block_idx)
+        <span class="hljs-variable language_">self</span>.rms_2 = RMSNorm(config.n_embd)
+        <span class="hljs-variable language_">self</span>.mlp = MLP(config)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x: torch.Tensor</span>) -&gt; torch.Tensor:
+        x = x + <span class="hljs-variable language_">self</span>.attn(<span class="hljs-variable language_">self</span>.rms_1(x))
+        x = x + <span class="hljs-variable language_">self</span>.mlp(<span class="hljs-variable language_">self</span>.rms_2(x))
+        <span class="hljs-keyword">return</span> x
+</code></pre></div>
+<p>Compared to the original class,  the new <strong><code>Block</code></strong> passes <em>block_idx</em> parameter to indicate the transformer layer.</p>
+<p>And, in the <strong><code>LLaMA</code></strong> class, we pass <code>Block(config, i)</code> to indicate ith transformer layer.</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-variable language_">self</span>.transformer = nn.ModuleDict(
+            <span class="hljs-built_in">dict</span>(
+                wte=nn.Embedding(config.vocab_size, config.n_embd),
+                h=nn.ModuleList([Block(config, i) <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(config.n_layer)]),
+                ln_f=RMSNorm(config.n_embd),
+            )
+        )</code></pre></div>
+<p>This **<strong><code>mark_only_adapter_as_trainable</code></strong> method makes only the &quot;adapter&quot; parts of the model trainable, keeping the rest of the model non-trainable. And the <strong><strong><code>adapter_state_from_state_dict</code></strong></strong> extracts the &quot;adapter&quot; weights from the given model state dictionary so that you can save only those specific weights if needed.</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">def</span> <span class="hljs-title function_">mark_only_adapter_as_trainable</span>(<span class="hljs-params">model: LLaMA</span>) -&gt; <span class="hljs-literal">None</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Sets `requires_grad=False` for all non-adapter weights.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">for</span> name, param <span class="hljs-keyword">in</span> model.named_parameters():
+        param.requires_grad = <span class="hljs-string">&quot;adapter_wte&quot;</span> <span class="hljs-keyword">in</span> name <span class="hljs-keyword">or</span> <span class="hljs-string">&quot;gating_factor&quot;</span> <span class="hljs-keyword">in</span> name
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">adapter_state_from_state_dict</span>(<span class="hljs-params">state_dict: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;Returns the model state dict with only the adapter weights for saving.&quot;&quot;&quot;</span>
+    <span class="hljs-keyword">return</span> {name: param <span class="hljs-keyword">for</span> name, param <span class="hljs-keyword">in</span> state_dict.items() <span class="hljs-keyword">if</span> <span class="hljs-string">&quot;adapter_wte&quot;</span> <span class="hljs-keyword">in</span> name <span class="hljs-keyword">or</span> <span class="hljs-string">&quot;gating_factor&quot;</span> <span class="hljs-keyword">in</span> name}</code></pre></div>
+<h3 id="prepare-dateset">Prepare Dateset:</h3>
+<p>For the training dataset, we will be using the alpaca dataset. The alpaca is an instruction fine-tune dataset. Here are some examples from the datasets.</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>{
+  <span class="hljs-string">&quot;instruction&quot;</span>: <span class="hljs-string">&quot;Pretend you are a project manager of a construction company. Describe a time when you had to make a difficult decision.&quot;</span>,
+  <span class="hljs-string">&quot;input&quot;</span>: <span class="hljs-string">&quot;&quot;</span>,
+  <span class="hljs-string">&quot;output&quot;</span>: <span class="hljs-string">&quot;I had to make a difficult decision when I was working as a project manager at a construction company. I was in charge of a project that needed to be completed by a certain date in order to meet the client\u2019s expectations. However, due to unexpected delays, we were not able to meet the deadline and so I had to make a difficult decision. I decided to extend the deadline, but I had to stretch the team\u2019s resources even further and increase the budget. Although it was a risky decision, I ultimately decided to go ahead with it to ensure that the project was completed on time and that the client\u2019s expectations were met. The project was eventually successfully completed and this was seen as a testament to my leadership and decision-making abilities.&quot;</span>
+},
+{
+  <span class="hljs-string">&quot;instruction&quot;</span>: <span class="hljs-string">&quot;Identify the odd one out.&quot;</span>,
+  <span class="hljs-string">&quot;input&quot;</span>: <span class="hljs-string">&quot;Twitter, Instagram, Telegram&quot;</span>,
+  <span class="hljs-string">&quot;output&quot;</span>: <span class="hljs-string">&quot;Telegram&quot;</span>
+},
+{
+  <span class="hljs-string">&quot;instruction&quot;</span>: <span class="hljs-string">&quot;Explain why the following fraction is equivalent to 1/4&quot;</span>,
+  <span class="hljs-string">&quot;input&quot;</span>: <span class="hljs-string">&quot;4/16&quot;</span>,
+  <span class="hljs-string">&quot;output&quot;</span>: <span class="hljs-string">&quot;The fraction 4/16 is equivalent to 1/4 because both numerators and denominators are divisible by 4. Dividing both the top and bottom numbers by 4 yields the fraction 1/4.&quot;</span>
+},
+{</code></pre></div>
+<p>To download the data and generate the Alpaca instruction tuning dataset use the following command:</p>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="code-copy">Copy</button></div><pre><code>python scripts/prepare_alpaca.py
+</code></pre></div>
+<p>This will download the data, convert to instruction fine-tune format, and tokenize the data. Before finetuning, the data will be converted to the following format:</p>
+<p><strong>If the prompt contains input:</strong></p>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="code-copy">Copy</button></div><pre><code>Below is an instruction that describes a task, paired with an input that provides further context.
+Write a response that appropriately completes the request.
+
+### Instruction:
+Evaluate this sentence for spelling and grammar mistakes
+
+### Input:
+He finnished his meal and left the resturant
+
+### Response:
+He finished his meal and left the restaurant.
+</code></pre></div>
+<p><strong>else</strong></p>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="code-copy">Copy</button></div><pre><code>&quot;Below is an instruction that describes a task. &quot;
+&quot;Write a response that appropriately completes the request.
+### Instruction:
+How did Julius Caesar die?
+
+### Response:
+Julius Caesar was assassinated by a group of up to 60 conspirators, led by Gaius Cassius Longinus and Marcus Junius Brutus, in the Senate House on the Ides of March (15 March) of 44 BC.
+</code></pre></div>
+<h3 id="running-the-fine-tuning-source">Running the fine-tuning: <a href="https://github.com/Lightning-AI/lit-llama/blob/main/howto/finetune_adapter.md#running-the-finetuning" target="_blank" rel="noreferrer noopener">source</a></h3>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="code-copy">Copy</button></div><pre><code>python finetune_adapter.py
+</code></pre></div>
+<p>The finetuning requires at least one GPU with ~24 GB memory (GTX 3090).
+You can speed up training by setting the <code>devices</code> variable in the script to utilize more GPUs if available.
+Depending on the available GPU memory, you can also tune the <code>micro_batch_size</code> parameter to utilize the GPU efficiently.</p>
+<p>For example, the following settings will let you finetune the model in under 1 hour using DeepSpeed Zero-2:</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>devices = <span class="hljs-number">8</span>
+micro_batch_size = <span class="hljs-number">8</span>
+</code></pre></div>
+<p>This script will save checkpoints periodically to the folder <code>out/</code>.</p>
+<h3 id="test-the-model">Test the model</h3>
+<p>You can test the finetuned model with your own instructions by running:</p>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="code-copy">Copy</button></div><pre><code>python generate_adapter.py \\
+    --prompt <span class="hljs-string">&quot;Recommend a movie to watch on the weekend.&quot;</span> \\
+    --quantize llm.int8</code></pre></div>
+<h3 id="finetune-on-custom-data-source">Finetune on custom data. <a href="https://github.com/Lightning-AI/lit-llama/blob/main/howto/finetune_adapter.md#running-the-finetuning" target="_blank" rel="noreferrer noopener">source</a></h3>
+<p>With only a few modifications, you can prepare and train on your own instruction dataset.
+Create a JSON file in which each row holds one instruction-response pair.
+A row has an entry for 'instruction', 'input', and 'output', where 'input' is optional and can be
+the empty string if the instruction doesn't require a context. Below is an example json file:</p>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="code-copy">Copy</button></div><pre><code>```
+[
+    {
+        &quot;instruction&quot;: &quot;Arrange the given numbers in ascending order.&quot;,
+        &quot;input&quot;: &quot;2, 4, 0, 8, 3&quot;,
+        &quot;output&quot;: &quot;0, 2, 3, 4, 8&quot;
+    },
+    ...
+]
+
+```</code></pre></div>
+<ol start="2">
+<li>
+<p>Make a copy of <code>scripts/prepare_alpaca.py</code> and name it what you want:</p>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-built_in">cp</span> scripts/prepare_alpaca.py scripts/prepare_mydata.py
+</code></pre></div>
+</li>
+<li>
+<p>Modify <code>scripts/prepare_mydata.py</code> to read the JSON data file.</p>
+</li>
+<li>
+<p>Run the script to generate the preprocessed, tokenized train-val split:</p>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="code-copy">Copy</button></div><pre><code>python scripts/prepare_mydata.py --destination_path data/mydata/
+</code></pre></div>
+</li>
+<li>
+<p>Run <code>finetune_adapter.py</code> by passing in the location of your data (and optionally other parameters):</p>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="code-copy">Copy</button></div><pre><code>python finetune_adapter.py --data_dir data/mydata/ --out_dir out/myexperiment
+</code></pre></div>
+</li>
+</ol>
+<p>My fork of lit-llama can be found <a href="https://github.com/R4j4n/lit-llama" target="_blank" rel="noreferrer noopener">Here</a>.
+References :</p>
+<ul>
+<li><a href="https://arxiv.org/abs/2303.16199" target="_blank" rel="noreferrer noopener">https://arxiv.org/abs/2303.16199</a></li>
+<li><a href="https://lightning.ai/pages/community/article/understanding-llama-adapters/" target="_blank" rel="noreferrer noopener">https://lightning.ai/pages/community/article/understanding-llama-adapters/</a></li>
+<li><a href="https://github.com/Lightning-AI/lit-llama" target="_blank" rel="noreferrer noopener">https://github.com/Lightning-AI/lit-llama</a></li>
+<li><a href="https://blog.wordbot.io/ai-artificial-intelligence/prompt-tuning-vs-prefix-tuning-understanding-the-differences-in-nlp-techniques/" target="_blank" rel="noreferrer noopener">https://blog.wordbot.io/ai-artificial-intelligence/prompt-tuning-vs-prefix-tuning-understanding-the-differences-in-nlp-techniques/</a></li>
+<li><a href="https://cobusgreyling.medium.com/prompt-tuning-hard-prompts-soft-prompts-49740de6c64c" target="_blank" rel="noreferrer noopener">https://cobusgreyling.medium.com/prompt-tuning-hard-prompts-soft-prompts-49740de6c64c</a></li>
+<li><a href="https://stackoverflow.com/questions/74710732/what-are-the-differences-between-adapter-tuning-and-prefix-tuning" target="_blank" rel="noreferrer noopener">https://stackoverflow.com/questions/74710732/what-are-the-differences-between-adapter-tuning-and-prefix-tuning</a></li>
+<li><a href="https://arxiv.org/pdf/1902.00751.pdf" target="_blank" rel="noreferrer noopener">https://arxiv.org/pdf/1902.00751.pdf</a></li>
+<li><a href="https://github.com/jianghaojun/Awesome-Parameter-Efficient-Transfer-Learning" target="_blank" rel="noreferrer noopener">https://github.com/jianghaojun/Awesome-Parameter-Efficient-Transfer-Learning</a></li>
+</ul>
+
+</div>
+</div>
+</article>
+<nav class="pager" aria-label="More writing">
+<a class="pager-cell is-prev" href="/blog/llama/"><span class="mono">Older</span><span class="pager-title display">The Secret Sauce of LLaMA🦙 : A Deep Dive!</span></a>
+<a class="pager-cell is-next" href="/blog/text-decoding/"><span class="mono">Newer</span><span class="pager-title display">Decoding Strategies in Language Models</span></a>
+</nav>
+</main>
+<footer class="foot mono">
+<span>© 2026 Rajan Ghimire</span>
+<a href="/">Home</a>
+<a href="/blog/">All writing</a>
+<a href="mailto:rajan@rajanghimire.com">rajan@rajanghimire.com</a>
+<a href="#top">Back to top <svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
+</footer>
+<script>
+document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest(".code-copy")
+    if (!button || !navigator.clipboard) return
+    var code = button.closest(".code").querySelector("code")
+    navigator.clipboard.writeText(code.innerText).then(function () {
+        button.textContent = "Copied"
+        setTimeout(function () { button.textContent = "Copy" }, 1400)
+    })
+})
+</script>
+</body>
+</html>

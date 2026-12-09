@@ -10,9 +10,12 @@ import { fileURLToPath } from "node:url"
  *    to /img/hero.png and /Resume_2026.pdf would 404 on any host served from
  *    dist/ alone — which is exactly what the VPS deploy rsyncs, with --delete.
  *
- * 2. A copy of index.html + assets/ at the repo root, because the repo also
- *    serves as the GitHub Pages document root. Those two are committed build
- *    output; everything else at the root is source and is left alone.
+ * 2. A copy of index.html + assets/ + blog/ at the repo root, because the repo
+ *    also serves as the GitHub Pages document root. Those three are committed
+ *    build output; everything else at the root is source and is left alone.
+ *    (blog/ is rendered from content/posts — edit there, never in blog/.)
+ *    robots.txt and sitemap.xml ride along the same way; they are generated
+ *    by scripts/seo/plugin.ts.
  */
 
 const root = new URL("../", import.meta.url)
@@ -23,7 +26,7 @@ const PASSTHROUGH = ["img", "Resume_2026.pdf", ".nojekyll"]
 
 // Copied back to the repo root for Pages. Anything listed here is build
 // output: it is removed from the root first, so stale hashed bundles go away.
-const PUBLISHED = ["index.html", "assets"]
+const PUBLISHED = ["index.html", "assets", "blog", "robots.txt", "sitemap.xml"]
 
 const exists = async url => {
     try {

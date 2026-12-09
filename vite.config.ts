@@ -1,6 +1,8 @@
 import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import { fileURLToPath } from "node:url"
+import blog from "./scripts/blog/plugin"
+import seo from "./scripts/seo/plugin"
 
 /**
  * Source lives in site/; the build lands in dist/, which also carries the
@@ -11,24 +13,24 @@ import { fileURLToPath } from "node:url"
  * scripts/publish.mjs copies index.html + assets/ back to the repo root —
  * those two are committed build output. Building into the root directly is
  * what Vite warns about, and with emptyOutDir it would delete the repo.
+ *
+ * The blog rides along as a plugin: content/posts/*.md become static pages
+ * under dist/blog/, and the same plugin hands the app its list of posts.
  */
 export default defineConfig({
     root: fileURLToPath(new URL("./site", import.meta.url)),
     base: "/",
     publicDir: false,
-    plugins: [react()],
+    plugins: [
+        react(),
+        blog({ root: fileURLToPath(new URL(".", import.meta.url)) }),
+        // robots.txt + sitemap.xml, from the same post list.
+        seo({ root: fileURLToPath(new URL(".", import.meta.url)) }),
+    ],
     build: {
         outDir: fileURLToPath(new URL("./dist", import.meta.url)),
         emptyOutDir: true,
         assetsDir: "assets",
         target: "es2020",
-        rollupOptions: {
-            output: {
-                manualChunks: {
-                    three: ["three"],
-                    motion: ["framer-motion"],
-                },
-            },
-        },
     },
 })

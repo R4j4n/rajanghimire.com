@@ -1,20 +1,11 @@
 import { useEffect, useState } from "react"
-import { AnimatePresence, motion } from "framer-motion"
 import { meta, nav } from "../data"
-import { useLocalTime } from "./common"
+import { Arrow, useLocalTime } from "./common"
 
 export default function Nav() {
-    const [stuck, setStuck] = useState(false)
     const [open, setOpen] = useState(false)
-    const [active, setActive] = useState(nav[0].id)
+    const [active, setActive] = useState("")
     const time = useLocalTime(meta.timezone)
-
-    useEffect(() => {
-        const onScroll = () => setStuck(window.scrollY > 40)
-        onScroll()
-        window.addEventListener("scroll", onScroll, { passive: true })
-        return () => window.removeEventListener("scroll", onScroll)
-    }, [])
 
     // Highlight whichever section owns the middle of the viewport.
     useEffect(() => {
@@ -27,6 +18,7 @@ export default function Nav() {
             (entries) => {
                 for (const entry of entries) {
                     if (entry.isIntersecting) setActive(entry.target.id)
+                    else setActive((id) => (id === entry.target.id ? "" : id))
                 }
             },
             { rootMargin: "-45% 0px -50% 0px" }
@@ -37,19 +29,25 @@ export default function Nav() {
 
     useEffect(() => {
         document.body.classList.toggle("is-locked", open)
-        return () => document.body.classList.remove("is-locked")
+        if (!open) return
+        const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false)
+        window.addEventListener("keydown", onKey)
+        return () => {
+            window.removeEventListener("keydown", onKey)
+            document.body.classList.remove("is-locked")
+        }
     }, [open])
 
     return (
         <>
-            <nav className={`nav${stuck ? " is-stuck" : ""}`} aria-label="Primary">
-                <div className="shell nav-inner">
+            <nav className="nav" aria-label="Primary">
+                <div className="shell nav-inner mono">
                     <a className="nav-mark" href="#top" aria-label="Back to top">
                         <i />
-                        Rajan Ghimire
+                        {meta.name}
                     </a>
 
-                    <ul className="nav-links mono">
+                    <ul className="nav-links">
                         {nav.map((item) => (
                             <li key={item.id}>
                                 <a
@@ -63,15 +61,17 @@ export default function Nav() {
                         ))}
                     </ul>
 
-                    <div className="nav-side mono">
+                    <div className="nav-side">
                         <span className="nav-clock">TOR {time}</span>
                         <a className="nav-cta" href={meta.resume} download>
                             Résumé
+                            <Arrow />
                         </a>
                         <button
                             className={`nav-burger${open ? " is-open" : ""}`}
                             onClick={() => setOpen((v) => !v)}
                             aria-expanded={open}
+                            aria-controls="nav-sheet"
                             aria-label={open ? "Close menu" : "Open menu"}
                         >
                             <span />
@@ -81,35 +81,27 @@ export default function Nav() {
                 </div>
             </nav>
 
-            <AnimatePresence>
-                {open ? (
-                    <motion.div
-                        className="nav-sheet"
-                        initial={{ opacity: 0, y: -12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -12 }}
-                        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                        <ul>
-                            {nav.map((item) => (
-                                <li key={item.id}>
-                                    <a
-                                        className="nav-sheet-link"
-                                        href={`#${item.id}`}
-                                        onClick={() => setOpen(false)}
-                                    >
-                                        <span>{item.index}</span>
-                                        {item.label}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                        <div className="mono" style={{ color: "var(--fg-3)" }}>
-                            {meta.location} — {time}
-                        </div>
-                    </motion.div>
-                ) : null}
-            </AnimatePresence>
+            {/* Outside the blended layers on purpose: this one has to cover. */}
+            <div className={`sheet${open ? " is-open" : ""}`} id="nav-sheet" inert={!open}>
+                <ul>
+                    {nav.map((item) => (
+                        <li key={item.id}>
+                            <a className="sheet-link display" href={`#${item.id}`} onClick={() => setOpen(false)}>
+                                <span className="mono">{item.index}</span>
+                                {item.label}
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+                <div className="sheet-foot mono">
+                    <span>
+                        {meta.location} — {time}
+                    </span>
+                    <a href={meta.resume} download>
+                        Résumé
+                    </a>
+                </div>
+            </div>
         </>
     )
 }

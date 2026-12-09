@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#000000" />
+<meta name="color-scheme" content="dark" />
+<title>Decoding Strategies in Language Models — Rajan Ghimire</title>
+<meta name="description" content="Exploring and implementing text decoding strategies in PyTorch" />
+<meta name="author" content="Rajan Ghimire" />
+<link rel="canonical" href="https://rajanghimire.com/blog/text-decoding/" />
+<meta property="og:title" content="Decoding Strategies in Language Models — Rajan Ghimire" />
+<meta property="og:description" content="Exploring and implementing text decoding strategies in PyTorch" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://rajanghimire.com/blog/text-decoding/" />
+<meta property="og:site_name" content="Rajan Ghimire" />
+<meta property="og:image" content="https://rajanghimire.com/img/hero.png" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Decoding Strategies in Language Models — Rajan Ghimire" />
+<meta name="twitter:description" content="Exploring and implementing text decoding strategies in PyTorch" />
+<link rel="icon" href="/img/hero.png" type="image/png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/blog/katex/katex.min.css" />
+<link rel="stylesheet" href="/blog/blog.css" />
+<meta property="article:published_time" content="2023-09-15" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Decoding Strategies in Language Models","description":"Exploring and implementing text decoding strategies in PyTorch","datePublished":"2023-09-15","author":{"@type":"Person","name":"Rajan Ghimire","url":"https://rajanghimire.com/"},"mainEntityOfPage":"https://rajanghimire.com/blog/text-decoding/","keywords":"Natural Language Processing, PyTorch, Large Language Models"}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-67Y8TD8GHE"></script>
+    <script>
+      window.dataLayer = window.dataLayer || []
+      function gtag() { dataLayer.push(arguments) }
+      gtag('js', new Date())
+      gtag('config', 'G-67Y8TD8GHE')
+    </script>
+</head>
+<body id="top">
+<header class="top mono">
+<a class="top-mark" href="/" aria-label="Rajan Ghimire — home"><i></i>Rajan Ghimire</a>
+<nav class="top-links" aria-label="Primary">
+<a href="/blog/">Writing</a>
+<a href="/#work">Work</a>
+<a href="/#contact">Contact</a>
+</nav>
+</header>
+<main class="wrap">
+<article>
+<header class="masthead">
+<p class="index mono"><b>07</b><a href="/blog/">Writing</a><time datetime="2023-09-15">15 Sep 2023</time><span>11 min read</span></p>
+<h1 class="post-title display">Decoding Strategies in Language Models</h1>
+<p class="lead">Exploring and implementing text decoding strategies in PyTorch</p>
+<ul class="chips mono"><li>Natural Language Processing</li><li>PyTorch</li><li>Large Language Models</li></ul>
+</header>
+<div class="dots" aria-hidden="true"></div>
+<div class="post">
+<aside class="toc" aria-label="Contents">
+<p class="mono">Contents</p>
+<ol>
+<li><a href="#the-auto-regression-and-decoding-strategies">The Auto-regression and Decoding Strategies</a></li>
+<li><a href="#decoding-strategies">Decoding Strategies</a></li>
+<li class="sub"><a href="#greedy-search-decoding">Greedy Search Decoding:</a></li>
+<li class="sub"><a href="#beam-search">Beam Search:</a></li>
+<li class="sub"><a href="#temperature-sampling">Temperature Sampling</a></li>
+<li class="sub"><a href="#top-k-sampling">Top-K sampling</a></li>
+<li class="sub"><a href="#nucleustop-p-sampling">Nucleus(top-p) sampling</a></li>
+<li><a href="#references">References</a></li>
+</ol>
+</aside>
+<div class="prose">
+<h2 id="the-auto-regression-and-decoding-strategies">The Auto-regression and Decoding Strategies</h2>
+<p><img src="https://www.wallpaperflare.com/static/95/347/681/colorful-gray-yellow-blue-wallpaper.jpg" alt="https://www.wallpaperflare.com/static/95/347/681/colorful-gray-yellow-blue-wallpaper.jpg" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<p>Auto-regressive language generation assumes that the element of the output sequence at time-step <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span> is determined by the input sequence and time-steps before <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>.
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mrow><mo fence="true">(</mo><msub><mi>w</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo>∣</mo><msub><mi>W</mi><mn>0</mn></msub><mo fence="true">)</mo></mrow><mo>=</mo><munderover><mo>∏</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover><mi>P</mi><mrow><mo fence="true">(</mo><msub><mi>w</mi><mi>t</mi></msub><mo>∣</mo><msub><mi>w</mi><mrow><mn>1</mn><mo>:</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo separator="true">,</mo><msub><mi>W</mi><mn>0</mn></msub><mo fence="true">)</mo></mrow><mo separator="true">,</mo><mtext> with </mtext><msub><mi>w</mi><mrow><mn>1</mn><mo>:</mo><mn>0</mn></mrow></msub><mo>=</mo><mi mathvariant="normal">∅</mi></mrow><annotation encoding="application/x-tex">
+P\left(w_{1: T} \mid W_0\right)=\prod_{t=1}^T P\left(w_t \mid w_{1: t-1}, W_0\right), \text { with } w_{1: 0}=\emptyset
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mrel mtight">:</span><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;">)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:3.0954em;vertical-align:-1.2671em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∏</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2671em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mrel mtight">:</span><span class="mord mathnormal mtight">t</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;">)</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord"> with </span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mrel mtight">:</span><span class="mord mtight">0</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">∅</span></span></span></span></span></p>
+<p>where <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">W_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> is the input sequence; <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">W_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> is the word at timestep <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>; T is determined by the position of a token. <a href="https://windysavage.github.io/Decoding-strategies-in-text-generation/" target="_blank" rel="noreferrer noopener">source</a></p>
+<p>Language models, especially those like the GPT and LLaMa, are auto-regressive. This means that they generate sequences one item at a time, using the previously generated items as context for generating the next item. When the Language model is given a series of tokens, it tries to guess what comes next. It does this by creating a list of <strong>discrete probability distributions</strong> for each potential next token using softmax. The decoding strategy is applied to select the next token(s) from this distribution. Due to the sequential structure of language, tokens must not only be contextually appropriate but also organically flow to create cohesive sentences and paragraphs. Decoding strategies help in selecting tokens that adhere to the patterns and structures of the language. Also, decoding strategies help strike a balance between deterministic outputs and creative, diverse responses.</p>
+<p>The true beauty of these strategies is best appreciated when they are built from the ground up, understanding each decision and line of code that goes into making them work.</p>
+<p>In this blog, we aim to demystify these decoding strategies. And how do we plan to do that? <strong>By doing everything from scratch!</strong> We won't be relying on pre-built libraries or ready-made functions</p>
+<h2 id="decoding-strategies">Decoding Strategies</h2>
+<p>Before diving into the theoretical and practical aspects of each of the decoding strategies, let's write a <code>Sampler</code> base class that abstracts the common utilities and operations, ensuring that subsequent decoding strategies can be implemented in a more streamlined manner. Its core functionalities are encoding text into token IDs, decoding these IDs back into text, and obtaining the next token's probability.</p>
+<p>Additionally, the class offers the ability to visually represent scores of tokens through the <code>plot_scores</code> method, displaying a color-coded bar graph of top token probabilities, thus providing an intuitive overview of the model's predictions.</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">import</span> torch
+<span class="hljs-keyword">import</span> plotly.graph_objects <span class="hljs-keyword">as</span> go
+<span class="hljs-keyword">from</span> transformers <span class="hljs-keyword">import</span> AutoTokenizer, AutoModelForCausalLM
+<span class="hljs-comment"># torch.manual_seed(0)</span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Sampler</span>:
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self , model_name : <span class="hljs-built_in">str</span> =<span class="hljs-string">&#x27;gpt2-medium&#x27;</span></span>) -&gt; <span class="hljs-literal">None</span>:
+
+        <span class="hljs-variable language_">self</span>.device = <span class="hljs-string">&#x27;cuda&#x27;</span> <span class="hljs-keyword">if</span> torch.cuda.is_available() <span class="hljs-keyword">else</span> <span class="hljs-string">&#x27;cpu&#x27;</span>
+        <span class="hljs-variable language_">self</span>.tokenizer = AutoTokenizer.from_pretrained(model_name)
+        <span class="hljs-variable language_">self</span>.model = AutoModelForCausalLM.from_pretrained(model_name).to(<span class="hljs-string">&quot;cpu&quot;</span>).to(<span class="hljs-variable language_">self</span>.device)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">encode</span>(<span class="hljs-params">self, text</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.tokenizer.encode(text, return_tensors=<span class="hljs-string">&#x27;pt&#x27;</span>).to(<span class="hljs-variable language_">self</span>.device)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">decode</span>(<span class="hljs-params">self, ids</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.tokenizer.decode(ids)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get_next_token_prob</span>(<span class="hljs-params">self, input_ids: torch.Tensor</span>):
+        <span class="hljs-keyword">with</span> torch.no_grad():
+            logits = <span class="hljs-variable language_">self</span>.model(input_ids=input_ids).logits
+        logits = logits[<span class="hljs-number">0</span>, -<span class="hljs-number">1</span>, :]
+        <span class="hljs-keyword">return</span> logits
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">plot_scores</span>(<span class="hljs-params">self, scores, title, samples</span>):
+        top_indices = torch.argsort(scores, descending=<span class="hljs-literal">True</span>)[:samples]
+        tokens = [<span class="hljs-variable language_">self</span>.decode(idx) <span class="hljs-keyword">for</span> idx <span class="hljs-keyword">in</span> top_indices]
+
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.device == <span class="hljs-string">&quot;cpu&quot;</span>:
+            top_probs = scores[top_indices].numpy()
+        <span class="hljs-keyword">else</span>:
+            top_probs = scores[top_indices].cpu().numpy()
+
+        colors = [<span class="hljs-string">&#x27;#E95B68&#x27;</span>, <span class="hljs-string">&#x27;#C4C956&#x27;</span>, <span class="hljs-string">&#x27;#58BB7B&#x27;</span>, <span class="hljs-string">&#x27;#CAC1C5&#x27;</span>, <span class="hljs-string">&#x27;#87601F&#x27;</span>, <span class="hljs-string">&#x27;#F7311B&#x27;</span>, 
+                  <span class="hljs-string">&#x27;#C53D39&#x27;</span>, <span class="hljs-string">&#x27;#38658F&#x27;</span>, <span class="hljs-string">&#x27;#242ABC&#x27;</span>, <span class="hljs-string">&#x27;#9DA52F&#x27;</span>, <span class="hljs-string">&#x27;#329018&#x27;</span>, <span class="hljs-string">&#x27;#D415C5&#x27;</span>, 
+                  <span class="hljs-string">&#x27;#6DCE59&#x27;</span>, <span class="hljs-string">&#x27;#ADF212&#x27;</span>, <span class="hljs-string">&#x27;#9CF042&#x27;</span>]
+        colors = colors[<span class="hljs-number">0</span>:<span class="hljs-built_in">len</span>(top_indices)]
+
+        fig = go.Figure(data=[
+            go.Bar(x=tokens, y=top_probs, marker_color=colors, textposition=<span class="hljs-string">&#x27;auto&#x27;</span>)
+        ])
+        fig.update_layout(title=title)
+        fig.show()</code></pre></div>
+<h3 id="greedy-search-decoding">Greedy Search Decoding:</h3>
+<p>Greedy search is the simplest decoding method. It takes the token with the highest conditional probability from the vocabulary V.</p>
+<p><img src="https://miro.medium.com/v2/resize:fit:640/format:webp/1*Nh_Q0_s1KiiFitZVafqb3g.png" alt="https://miro.medium.com/v2/resize:fit:640/format:webp/1*Nh_Q0_s1KiiFitZVafqb3g.png" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<p>At each step, it selects the token with the highest probability and adds it to the sequence. It is continued until an end token is met or a maximum sequence length is reached.</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">import</span> torch
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">GreedySampler</span>(<span class="hljs-title class_ inherited__">Sampler</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__call__</span>(<span class="hljs-params">self, prompt, max_new_tokens=<span class="hljs-number">10</span></span>):
+        predictions = []
+        result = prompt
+        <span class="hljs-comment"># generate until max_len</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(max_new_tokens):
+            input_ids = <span class="hljs-variable language_">self</span>.encode(result)
+            next_token_probs = <span class="hljs-variable language_">self</span>.get_next_token_prob(input_ids=input_ids)
+            <span class="hljs-comment"># choose the token with the highest probability</span>
+            <span class="hljs-built_in">id</span> = torch.argmax(next_token_probs, dim=-<span class="hljs-number">1</span>).item()
+            <span class="hljs-comment"># convert to token and add new token to text</span>
+            result += <span class="hljs-variable language_">self</span>.decode(<span class="hljs-built_in">id</span>)
+            predictions.append(next_token_probs[<span class="hljs-built_in">id</span>].item())
+
+        <span class="hljs-keyword">return</span> result</code></pre></div>
+<p>We will be using the same <code>SAMPLE_TEXT</code> and an equal maximum sequence length when testing each decoding strategy. This we can easily assess the performance of each decoding strategy.</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>SAMPLE_TEXT = <span class="hljs-string">&quot;Artificial Intelligence is the intelligence possessed by the”
+greedy_sampler = GreedySampler()
+result = greedy_sampler(prompt=SAMPLE_TEXT,max_new_tokens=16)
+print(result)</span></code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>Output: 
+Artificial Intelligence <span class="hljs-keyword">is</span> the intelligence possessed by the machines that run the world. It <span class="hljs-keyword">is</span> the intelligence that <span class="hljs-keyword">is</span> capable of understanding <span class="hljs-keyword">and</span></code></pre></div>
+<p>Greedy search is advantageous due to its simplicity and computational efficiency. By tracking only the most probable sequence, it requires less memory and computational power. However, there are some major drawbacks to this approach:</p>
+<ol>
+<li><strong>Myopia</strong>: Greedy algorithms focus solely on the best immediate option, overlooking potential long-term benefits. It's like a hiker only choosing the nearest hilltop without aiming for the tallest mountain.</li>
+<li><strong>Repetitiveness</strong>: These algorithms often produce generic and monotonous outputs. By always picking the most probable word, it tends to favor frequently used phrases, leading to predictable results.</li>
+<li><strong>Error Magnification</strong>: Greedy search can't rectify its mistakes. Once it makes a less-than-ideal choice, every subsequent decision is influenced.</li>
+</ol>
+<h3 id="beam-search">Beam Search:</h3>
+<p>Beam search is an advanced decoding algorithm designed to optimize sequence generation.</p>
+<p>Unlike the greedy search that might consider only the most probable word at each step, beam search simultaneously tracks multiple potential sequences, determined by a parameter known as the <strong>'beam width'</strong>.</p>
+<p>At every stage, it expands each sequence by appending all possible subsequent words. From this pool of new sequences, the top 'k' sequences will be selected, where 'k' signifies the beam width. This ensures that the algorithm doesn't just focus on immediate high-probability words, but also on the overall sequence probability. In essence, beam search aims to balance between finding the most probable sequence and computational efficiency by considering multiple sequences but not every possible one.</p>
+<p>While the outcome of beam search decoding is notably more fluent, it may contain repeated sequences of the same words. To address this repetition, the concept of &quot;n-gram penalty&quot;  can be used. This technique ensures that any given n-gram only appears once. If a n-gram sequence is generated to put in sequence and that n-gram is already present in the sequence, then its probability is set to zero.</p>
+<p>Let's take an example where we search through the graph to obtain a sequence length of 4, pruning all but the number of parameterized beams which is 2 at each time step. <a href="https://cjlovering.github.io/posts/beam-search/index.html" target="_blank" rel="noreferrer noopener">Source</a></p>
+<p><img src="/blog/img/decoding/beam.png" alt="2023-09-13_17-35.png" loading="lazy" decoding="async"></p>
+<p>With the theoretical foundation in place, it is time to transition to the practical side of things. Let's start by implementing beam search in PyTorch. This code is directly derived from this <a href="https://github.com/HiepThanh0510/text-generation-pytorch" target="_blank" rel="noreferrer noopener">Repo</a>.</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">Beam</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, device, size, input_ids, score, output=<span class="hljs-literal">None</span></span>):
+        <span class="hljs-variable language_">self</span>.device = device
+        <span class="hljs-variable language_">self</span>.size = size <span class="hljs-comment"># num_beam </span>
+        <span class="hljs-variable language_">self</span>.input_ids = input_ids.to(<span class="hljs-variable language_">self</span>.device)
+        <span class="hljs-variable language_">self</span>.score = score
+        <span class="hljs-variable language_">self</span>.output = output.to(<span class="hljs-variable language_">self</span>.device) <span class="hljs-keyword">if</span> output <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">else</span> <span class="hljs-literal">None</span>
+        
+    <span class="hljs-comment"># get input_ids </span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get_current_state</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.input_ids
+    
+
+    <span class="hljs-comment"># get probability of the sentence         </span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get_score</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.score
+    
+    <span class="hljs-comment"># create a new instance of Beam class after the top k selection</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">extend</span>(<span class="hljs-params">self, token_id, score</span>):
+        new_input_ids = torch.cat([<span class="hljs-variable language_">self</span>.input_ids, token_id.unsqueeze(<span class="hljs-number">0</span>)], dim=-<span class="hljs-number">1</span>)
+        new_score = <span class="hljs-variable language_">self</span>.score * score
+        new_output = torch.cat([<span class="hljs-variable language_">self</span>.output, token_id.unsqueeze(<span class="hljs-number">0</span>)], dim=-<span class="hljs-number">1</span>) <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.output <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">else</span> new_input_ids
+        <span class="hljs-keyword">return</span> Beam(<span class="hljs-variable language_">self</span>.device, <span class="hljs-variable language_">self</span>.size, new_input_ids, new_score, new_output)
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">BeamSampler</span>(<span class="hljs-title class_ inherited__">Sampler</span>):
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">beam_decode</span>(<span class="hljs-params">self, ids</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.tokenizer.decode(ids.squeeze().tolist())
+
+    <span class="hljs-comment"># Get the top k id with the greatest probability</span>
+<span class="hljs-meta">    @staticmethod</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">get_topk</span>(<span class="hljs-params">prob, k=<span class="hljs-number">1</span></span>):
+        scores, token_ids = torch.topk(prob, k=k, dim=-<span class="hljs-number">1</span>)
+        <span class="hljs-keyword">return</span> scores, token_ids
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__call__</span>(<span class="hljs-params">self, prompt, max_new_tokens=<span class="hljs-number">10</span>, num_beam=<span class="hljs-number">1</span></span>):
+        input_ids = <span class="hljs-variable language_">self</span>.encode(prompt)
+
+        <span class="hljs-comment"># initialize the beam</span>
+        <span class="hljs-comment"># Ensure this initializes only `num_beam` beams</span>
+        beams = [Beam(<span class="hljs-variable language_">self</span>.device, num_beam, input_ids, <span class="hljs-number">1</span>) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_beam)]
+
+        <span class="hljs-comment"># loop until the maximum length is reached</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(max_new_tokens):
+            all_next_token_prob = []
+            <span class="hljs-keyword">for</span> beam <span class="hljs-keyword">in</span> beams:
+                next_token_prob = <span class="hljs-variable language_">self</span>.get_next_token_prob(input_ids=beam.get_current_state())
+                all_next_token_prob.append(next_token_prob)
+                
+            <span class="hljs-comment"># With this</span>
+            all_topk_scores = []
+            all_topk_token_ids = []
+            <span class="hljs-keyword">for</span> prob <span class="hljs-keyword">in</span> all_next_token_prob:
+                scores, token_ids = <span class="hljs-variable language_">self</span>.get_topk(prob, k=num_beam)
+                all_topk_scores.append(scores)
+                all_topk_token_ids.append(token_ids)
+
+            all_topk_scores = torch.stack(all_topk_scores)
+            all_topk_token_ids = torch.stack(all_topk_token_ids)
+
+            new_beams = []
+            <span class="hljs-comment"># Then, when accessing them:</span>
+            <span class="hljs-keyword">for</span> j, beam <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(beams):
+                <span class="hljs-keyword">for</span> k <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_beam):
+                    score = all_topk_scores[j][k].item()
+                    token_id = all_topk_token_ids[j][k].unsqueeze(<span class="hljs-number">0</span>)
+                    new_beam = beam.extend(token_id, score)
+                    new_beams.append(new_beam)
+
+            beams = <span class="hljs-built_in">sorted</span>(new_beams, key=<span class="hljs-keyword">lambda</span> b: b.get_score(), reverse=<span class="hljs-literal">True</span>)[:num_beam]
+        generated_text = <span class="hljs-variable language_">self</span>.beam_decode(beams[<span class="hljs-number">0</span>].output[:, <span class="hljs-built_in">len</span>(input_ids[<span class="hljs-number">0</span>]):])
+
+        <span class="hljs-keyword">return</span> prompt + generated_text</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>beam_sampler = BeamSampler()
+result = beam_sampler(prompt=SAMPLE_TEXT,max_new_tokens=<span class="hljs-number">16</span> , num_beam=<span class="hljs-number">1</span>)
+<span class="hljs-built_in">print</span>(result)
+
+result = beam_sampler(prompt=SAMPLE_TEXT,max_new_tokens=<span class="hljs-number">16</span> , num_beam=<span class="hljs-number">10</span>)
+<span class="hljs-built_in">print</span>(result)</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>Output: 
+Artificial Intelligence <span class="hljs-keyword">is</span> the intelligence possessed by the machines that run the world. It <span class="hljs-keyword">is</span> the intelligence that <span class="hljs-keyword">is</span> capable of understanding <span class="hljs-keyword">and</span>
+
+Artificial Intelligence <span class="hljs-keyword">is</span> the intelligence possessed by the machines used to create those machines.[1e]] As such we may expect intelligent</code></pre></div>
+<p>When we used a beam size of 1, the generated text was more deterministic, relying heavily on the most probable tokens at each step. On the other hand, increasing the beam size to 10 allowed for a broader exploration of possibilities, which resulted in coherent text with a degree of variation.</p>
+<p>However, there are a few drawbacks to this approach:</p>
+<ul>
+<li>It requires more computational resources than greedy search, as it needs to maintain and calculate probabilities for ‘k’ sequences at each step which can amplify inference time.</li>
+<li>It also doesn’t guarantee finding the most probable sequence, especially if the beam width ‘k’ is too small compared to the size of the vocabulary.</li>
+</ul>
+<h3 id="temperature-sampling">Temperature Sampling</h3>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mrow><mo fence="true">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>∣</mo><msub><mi>x</mi><mrow><mn>1</mn><mo>:</mo><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo fence="true">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>exp</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><msub><mi>u</mi><mi>i</mi></msub><mi mathvariant="normal">/</mi><mi>t</mi><mo fence="true">)</mo></mrow></mrow><mrow><munder><mo>∑</mo><mi>j</mi></munder><mi>exp</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><msub><mi>u</mi><mi>j</mi></msub><mi mathvariant="normal">/</mi><mi>t</mi><mo fence="true">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+P\left(x_{i} \mid x_{1: i-1}\right)=\frac{\exp \left(u_{i} / t\right)}{\sum_{j} \exp \left(u_{j} / t\right)}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mrel mtight">:</span><span class="mord mathnormal mtight">i</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;">)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.5488em;vertical-align:-1.1218em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.162em;"><span style="top:-2.4003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4358em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">exp</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">(</span><span class="mord"><span class="mord mathnormal">u</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord mathnormal">t</span><span class="mclose delimcenter" style="top:0em;">)</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop">exp</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">(</span><span class="mord"><span class="mord mathnormal">u</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord mathnormal">t</span><span class="mclose delimcenter" style="top:0em;">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.1218em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></p>
+<p>Random sampling can be very unpredictable. We can enhance the predictability and control over random sampling using temperature. Temperature serves as a mechanism to control the likelihood of selecting certain tokens over others. The temperature acts as a hyperparameter that can either amplify or reduce the randomness in the sampling process, providing a balance between unpredictability and determinism.</p>
+<p>A temperature value set between 0 and 1 can adjust this probability. Specifically, as the temperature approaches 1, it tends to retain the original randomness of sampling. Conversely, as the temperature nears 0, the process becomes more deterministic like greedy decoding. Let's see how this works on code:</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">RandomTempSampler</span>(<span class="hljs-title class_ inherited__">Sampler</span>):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__call__</span>(<span class="hljs-params">self, prompt, max_new_tokens=<span class="hljs-number">10</span> , temp : <span class="hljs-built_in">float</span> = <span class="hljs-number">0.5</span></span>):
+    
+        predictions = []
+        result = prompt
+        <span class="hljs-comment"># generate until max_len</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(max_new_tokens):
+        
+            input_ids = <span class="hljs-variable language_">self</span>.encode(result)
+            next_token_probs = <span class="hljs-variable language_">self</span>.get_next_token_prob(input_ids=input_ids)
+            <span class="hljs-comment"># apply temp before softmax (sharper logits)</span>
+            next_token_probs /= temp
+            <span class="hljs-comment"># convert logits to scores</span>
+            scores = softmax(next_token_probs, dim=-<span class="hljs-number">1</span>)
+            <span class="hljs-comment"># sample from scores</span>
+            <span class="hljs-built_in">id</span> = torch.multinomial(scores, num_samples=<span class="hljs-number">1</span>).item()
+            <span class="hljs-comment"># convert to token and add new token to text</span>
+            result += <span class="hljs-variable language_">self</span>.decode(<span class="hljs-built_in">id</span>)
+            <span class="hljs-comment"># keep track of scores for next token</span>
+            predictions.append(scores[<span class="hljs-built_in">id</span>].item())
+
+        <span class="hljs-keyword">return</span> result
+    
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">sample_plot</span>(<span class="hljs-params">self,prompt,temp:<span class="hljs-built_in">float</span> = <span class="hljs-number">0.5</span></span>):
+        
+        input_ids = <span class="hljs-variable language_">self</span>.encode(prompt)
+
+        next_token_probs = <span class="hljs-variable language_">self</span>.get_next_token_prob(input_ids=input_ids)
+        next_token_probs /= temp
+        scores = softmax(next_token_probs, dim=<span class="hljs-number">0</span>)
+
+        <span class="hljs-variable language_">self</span>.plot_scores(scores=scores,title=<span class="hljs-string">f&quot;Tempreature : <span class="hljs-subst">{temp}</span>&quot;</span>,samples=<span class="hljs-number">10</span>)</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>random_tempreature = RandomTempSampler()
+<span class="hljs-built_in">print</span>(random_tempreature(prompt=SAMPLE_TEXT,max_new_tokens=<span class="hljs-number">16</span>,temp=<span class="hljs-number">0.1</span>))
+
+<span class="hljs-built_in">print</span>(random_tempreature(prompt=SAMPLE_TEXT,max_new_tokens=<span class="hljs-number">16</span>,temp=<span class="hljs-number">0.9</span>))</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>Output: 
+Artificial Intelligence <span class="hljs-keyword">is</span> the intelligence possessed by the machines that run the world. It <span class="hljs-keyword">is</span> the intelligence that <span class="hljs-keyword">is</span> able to understand <span class="hljs-keyword">and</span>
+
+Artificial Intelligence <span class="hljs-keyword">is</span> the intelligence possessed by the computer when the parts of it that commands it do the work are no longer useful</code></pre></div>
+<p>Let’s look at the probability distribution when we change the temperature of the softmax function.</p>
+<p>When Temperature is set to <strong>0.1 :</strong></p>
+<p><code>random_tempreature.sample_plot(prompt=SAMPLE_TEXT,temp=0.1)</code></p>
+<p><img src="/blog/img/decoding/rand0.png" alt="rand0.png" loading="lazy" decoding="async"></p>
+<p>When Temperature is set to <strong>0.9 :</strong></p>
+<p><code>random_tempreature.sample_plot(prompt=SAMPLE_TEXT,temp=0.1)</code></p>
+<p><img src="/blog/img/decoding/rand1.png" alt="rand1.png" loading="lazy" decoding="async"></p>
+<p>It is evident from the plots that by increasing the temperature, a skewed distribution is turned into a more uniform distribution. This will increase entropy and add more randomness. This is why, when we significantly raise the temperature, it introduces more randomness in the model, which can lead to unusual outputs.</p>
+<h3 id="top-k-sampling">Top-K sampling</h3>
+<p>Top-K sampling is another technique in language generation. It works by ensuring that only the most probable tokens (the top K tokens) have a chance at being selected in the next step.</p>
+<p>This method narrows down the choices to the K most probable ones, and at each generation step, tokens are selected from this restricted pool. If we set <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">K=1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>, it simply becomes a greedy search, choosing the most probable word each time. Conversely, if <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mi>l</mi><mi>e</mi><mi>n</mi><mo stretchy="false">(</mo><mi>v</mi><mi>o</mi><mi>c</mi><mi>a</mi><mi>b</mi><mi>u</mi><mi>l</mi><mi>a</mi><mi>r</mi><mi>y</mi><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">k=len(vocabulary(v))</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">e</span><span class="mord mathnormal">n</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mord mathnormal">oc</span><span class="mord mathnormal">ab</span><span class="mord mathnormal">u</span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">a</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mclose">))</span></span></span></span>, it's the same as pure sampling, considering every word equally. We can also introduce the concept of temperature in top-k sampling, which allows for the adjustment of randomness in top-k selections.</p>
+<p>However, it's crucial to note a limitation of this method. Using a constant value for k is not optimal for all contexts. In some situations, there can be many equally good options for the next word, making the distribution head flat. In other contexts, a few tokens dominate the probability distribution. A small k might result in generic text, and a large k could include unsuitable word candidates.</p>
+<p>As we have now laid the theoretical groundwork, let’s implement top-k sampling with temperature.</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">TOPKsampler</span>(<span class="hljs-title class_ inherited__">Sampler</span>):
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__call__</span>(<span class="hljs-params">self, prompt, max_new_tokens=<span class="hljs-number">10</span> ,top_k = <span class="hljs-number">1</span> ,temp : <span class="hljs-built_in">float</span> = <span class="hljs-number">0.5</span></span>):
+        
+        predictions = []
+        result = prompt
+        <span class="hljs-comment"># generate until max_len</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(max_new_tokens):
+            <span class="hljs-comment"># convert words to tokens</span>
+            input_ids = <span class="hljs-variable language_">self</span>.encode(result)
+
+            next_token_probs = <span class="hljs-variable language_">self</span>.get_next_token_prob(input_ids=input_ids)
+
+            next_token_probs = next_token_probs / temp
+
+            indices_to_remove = next_token_probs &lt; torch.topk(next_token_probs, top_k)[<span class="hljs-number">0</span>][..., -<span class="hljs-number">1</span>, <span class="hljs-literal">None</span>]
+            new_logits = torch.clone(next_token_probs)
+            new_logits[indices_to_remove] = <span class="hljs-built_in">float</span>(<span class="hljs-string">&#x27;-inf&#x27;</span>)
+
+            <span class="hljs-comment"># convert logits to scores</span>
+            scores = softmax(new_logits, dim=-<span class="hljs-number">1</span>)  <span class="hljs-comment"># Use modified logits</span>
+            <span class="hljs-comment"># sample from scores</span>
+            <span class="hljs-built_in">id</span> = torch.multinomial(scores, num_samples=<span class="hljs-number">1</span>).item()
+            <span class="hljs-comment"># convert to token and add new token to text</span>
+            result += <span class="hljs-variable language_">self</span>.decode(<span class="hljs-built_in">id</span>)
+            <span class="hljs-comment"># keep track of scores for next token</span>
+            predictions.append(scores[<span class="hljs-built_in">id</span>].item())
+
+        <span class="hljs-keyword">return</span> result
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">sample_plot</span>(<span class="hljs-params">self,prompt ,top_k = <span class="hljs-number">5</span> ,temp : <span class="hljs-built_in">float</span> = <span class="hljs-number">0.5</span></span>):
+
+        input_ids = <span class="hljs-variable language_">self</span>.encode(prompt)
+        next_token_probs = <span class="hljs-variable language_">self</span>.get_next_token_prob(input_ids=input_ids)
+
+        next_token_probs = next_token_probs / temp
+
+        
+        <span class="hljs-comment"># Remove all tokens with a probability less than the last token of the top-k.</span>
+        indices_to_remove = next_token_probs &lt; torch.topk(next_token_probs, top_k)[<span class="hljs-number">0</span>][..., -<span class="hljs-number">1</span>, <span class="hljs-literal">None</span>]
+        new_logits = torch.clone(next_token_probs)
+        new_logits[indices_to_remove] = <span class="hljs-built_in">float</span>(<span class="hljs-string">&#x27;-inf&#x27;</span>)
+
+        <span class="hljs-comment"># convert logits to scores</span>
+        scores = softmax(new_logits, dim=-<span class="hljs-number">1</span>)  <span class="hljs-comment"># Use modified logits</span>
+
+        <span class="hljs-variable language_">self</span>.plot_scores(scores,title=<span class="hljs-string">f&quot;Tempreature : <span class="hljs-subst">{temp}</span>  Top k : <span class="hljs-subst">{top_k}</span>&quot;</span> , samples = top_k + <span class="hljs-built_in">int</span>(math.sqrt(top_k)))</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>topksampler = TOPKsampler()
+
+result = topksampler(
+    prompt=SAMPLE_TEXT,
+    max_new_tokens=<span class="hljs-number">32</span>,
+    top_k= <span class="hljs-number">10</span>,
+    temp=<span class="hljs-number">0.5</span>
+)
+<span class="hljs-built_in">print</span>(result)</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>Output:
+Artificial Intelligence <span class="hljs-keyword">is</span> the intelligence possessed by the computers that control our lives. Artificial Intelligence <span class="hljs-keyword">is</span> also the intelligence that runs our economy, our government, <span class="hljs-keyword">and</span> our economy<span class="hljs-string">&#x27;s own intelligence.</span></code></pre></div>
+<p>Let’s look at the probability distribution when we change the temperature of the softmax function among top-k tokens.</p>
+<p><code>topksampler.sample_plot(prompt=SAMPLE_TEXT,top_k=10,temp=0.1)</code></p>
+<p><img src="/blog/img/decoding/topk1.png" alt="topk1.png" loading="lazy" decoding="async"></p>
+<p><code>topksampler.sample_plot(prompt=SAMPLE_TEXT,top_k=10,temp=0.9)</code></p>
+<p><img src="/blog/img/decoding/topk2.png" alt="topk2.png" loading="lazy" decoding="async"></p>
+<h3 id="nucleustop-p-sampling">Nucleus(top-p) sampling</h3>
+<p>Nucleus sampling is similar to Top-K sampling. Instead selecting the most probable K words, nucleus sampling selects the smallest set of words whose combined probabilities surpass a threshold, p. This method allows for a dynamic number of candidate words, which can expand or contract based on the model's confidence in the vocabulary.</p>
+<p><em>Nucleus sampling first picks a subset of the vocabulary <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mrow><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">V^{(p)}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.888em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.888em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight">p</span><span class="mclose mtight">)</span></span></span></span></span></span></span></span></span></span></span></span>⊂<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span>, where <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mrow><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">V^{(p)}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.888em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.888em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight">p</span><span class="mclose mtight">)</span></span></span></span></span></span></span></span></span></span></span></span> is smallest set of tokens such that</em></p>
+<p><em><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mo>∑</mo><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>∈</mo><msup><mi>V</mi><mrow><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></msup></mrow></munder><mi>P</mi><mrow><mo fence="true">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>∣</mo><msub><mi>x</mi><mrow><mn>1</mn><mo>:</mo><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo fence="true">)</mo></mrow><mo>≥</mo><mi>p</mi></mrow><annotation encoding="application/x-tex">
+\sum_{x_{i} \in V^{(p)}} P\left(x_{i} \mid x_{1: i-1}\right) \geq p
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:2.5415em;vertical-align:-1.4915em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.7586em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3281em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span><span class="mrel mtight">∈</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.822em;"><span style="top:-2.822em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5357em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight">p</span><span class="mclose mtight">)</span></span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4915em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mrel mtight">:</span><span class="mord mathnormal mtight">i</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;">)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span></span></em></p>
+<p><em>That is, we pick the highest probable tokens until the sum of their probabilities is less than <strong>p</strong>. <a href="https://nn.labml.ai/sampling/nucleus.html" target="_blank" rel="noreferrer noopener">Source</a></em></p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">NucleusSampler</span>(<span class="hljs-title class_ inherited__">Sampler</span>):
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__call__</span>(<span class="hljs-params">self, prompt, max_new_tokens=<span class="hljs-number">10</span> , p : <span class="hljs-built_in">float</span> = <span class="hljs-number">0.7</span></span>):
+        
+        predictions = []
+        result = prompt
+        <span class="hljs-comment"># generate until max_len</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(max_new_tokens):
+            <span class="hljs-comment"># convert words to tokens</span>
+            input_ids = <span class="hljs-variable language_">self</span>.encode(result)
+
+            next_token_probs = <span class="hljs-variable language_">self</span>.get_next_token_prob(input_ids=input_ids)
+
+            sorted_logits, sorted_indices = torch.sort(next_token_probs, descending=<span class="hljs-literal">True</span>)
+            cumulative_probs = torch.cumsum(softmax(sorted_logits, dim=-<span class="hljs-number">1</span>), dim=-<span class="hljs-number">1</span>)
+
+            <span class="hljs-comment"># Remove tokens with cumulative probability above the threshold</span>
+            sorted_indices_to_remove = cumulative_probs &gt; p
+            
+            <span class="hljs-string">&quot;&quot;&quot;
+            When we determine which tokens to remove based on this mask, it&#x27;s important to note that as soon as the cumulative probability crosses the threshold `p`, 
+            all the subsequent tokens will also have cumulative probabilities greater than `p` (because the probabilities are sorted in descending order). 
+            The logic here is to also exclude the very first token that caused the cumulative sum to cross the threshold, and this is achieved by shifting the mask to the right.
+            By doing this shift and ensuring the first token that exceeds the threshold is included in the removal list, 
+            we&#x27;re adhering to the true spirit of top-p sampling: we&#x27;re including in the final consideration only those tokens whose cumulative sum is less than or equal to `p`.
+            &quot;&quot;&quot;</span>
+            <span class="hljs-comment"># Shift the indices to the right to keep also the first token above the threshold</span>
+            sorted_indices_to_remove[..., <span class="hljs-number">1</span>:] = sorted_indices_to_remove[..., :-<span class="hljs-number">1</span>].clone()
+            sorted_indices_to_remove[..., <span class="hljs-number">0</span>] = <span class="hljs-number">0</span>
+
+            indices_to_remove = sorted_indices[sorted_indices_to_remove]
+
+            new_logits = torch.clone(next_token_probs)
+            new_logits[indices_to_remove] = <span class="hljs-built_in">float</span>(<span class="hljs-string">&#x27;-inf&#x27;</span>)
+
+            <span class="hljs-comment"># convert logits to scores</span>
+            scores = softmax(new_logits, dim=-<span class="hljs-number">1</span>)  <span class="hljs-comment"># Use modified logits</span>
+            <span class="hljs-comment"># sample from scores</span>
+            <span class="hljs-built_in">id</span> = torch.multinomial(scores, num_samples=<span class="hljs-number">1</span>).item()\
+            
+            <span class="hljs-comment"># convert to token and add new token to text</span>
+            result += <span class="hljs-variable language_">self</span>.decode(<span class="hljs-built_in">id</span>)
+            
+            <span class="hljs-comment"># keep track of scores for next token</span>
+            predictions.append(scores[<span class="hljs-built_in">id</span>].item())
+
+        <span class="hljs-keyword">return</span> result
+    
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">sample_plot</span>(<span class="hljs-params">self,prompt, p: <span class="hljs-built_in">float</span></span>):
+
+        input_ids = <span class="hljs-variable language_">self</span>.encode(prompt)
+
+        next_token_probs = <span class="hljs-variable language_">self</span>.get_next_token_prob(input_ids=input_ids)
+
+        sorted_logits, sorted_indices = torch.sort(next_token_probs, descending=<span class="hljs-literal">True</span>)
+        cumulative_probs = torch.cumsum(softmax(sorted_logits, dim=-<span class="hljs-number">1</span>), dim=-<span class="hljs-number">1</span>)
+
+        <span class="hljs-comment"># Remove tokens with cumulative probability above the threshold</span>
+        sorted_indices_to_remove = cumulative_probs &gt; p
+
+        <span class="hljs-comment"># Shift the indices to the right to keep also the first token above the threshold</span>
+        sorted_indices_to_remove[..., <span class="hljs-number">1</span>:] = sorted_indices_to_remove[..., :-<span class="hljs-number">1</span>].clone()
+        sorted_indices_to_remove[..., <span class="hljs-number">0</span>] = <span class="hljs-number">0</span>
+
+        indices_to_remove = sorted_indices[sorted_indices_to_remove]
+                
+        new_logits = torch.clone(next_token_probs)
+        new_logits[indices_to_remove] = <span class="hljs-built_in">float</span>(<span class="hljs-string">&#x27;-inf&#x27;</span>)
+
+        <span class="hljs-comment"># convert logits to scores</span>
+        scores = softmax(new_logits, dim=-<span class="hljs-number">1</span>)  
+
+        <span class="hljs-variable language_">self</span>.plot_scores(scores,title=<span class="hljs-string">f&quot;P : <span class="hljs-subst">{p}</span>&quot;</span>, samples=<span class="hljs-number">10</span>)</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>nssammpler = NucleusSampler()
+result = nssammpler(prompt=SAMPLE_TEXT,max_new_tokens=<span class="hljs-number">16</span>,p=<span class="hljs-number">0.8</span>)
+<span class="hljs-built_in">print</span>(result)</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>Output: 
+Artificial Intelligence <span class="hljs-keyword">is</span> the intelligence possessed by the sentient, intellectual, <span class="hljs-keyword">or</span> creative faculties, such <span class="hljs-keyword">as</span> the abilities of people <span class="hljs-keyword">with</span> hands</code></pre></div>
+<p>Let’s look at the number of candidate words distribution when we change the <strong>p</strong> value.</p>
+<p><code>nssammpler.sample_plot(prompt=SAMPLE_TEXT,p=0.8)</code></p>
+<p><img src="/blog/img/decoding/p0.png" alt="p0.png" loading="lazy" decoding="async"></p>
+<p><code>nssammpler.sample_plot(prompt*=SAMPLE_TEXT,p=0.1)</code></p>
+<p><img src="/blog/img/decoding/p1.png" alt="p1.png" loading="lazy" decoding="async"></p>
+<p>We can see from the plots that by increasing the p, the candidate words distribution converts from more uniform distribution to a skewed distribution.</p>
+<p>All of the codes used in this repository can be found <a href="https://github.com/R4j4n/Text-Decoding-Strategies" target="_blank" rel="noreferrer noopener">HERE</a>.
+From the simplicity of Greedy Search Decoding to the more sophisticated approaches like Beam Search and various sampling techniques such as Temperature Sampling, Top-K, and Nucleus Sampling, each offers unique advantages to address specific challenges. By understanding and implementing these methods, we can tailor their model's output to align closer with the desired outcome.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://www.kaggle.com/code/sajjadayobi360/how-to-generate-text-using-language-models" target="_blank" rel="noreferrer noopener">https://www.kaggle.com/code/sajjadayobi360/how-to-generate-text-using-language-models</a></li>
+<li><a href="https://github.com/rohan-paul/MachineLearning-DeepLearning-Code-for-my-YouTube-Channel/blob/master/NLP/Decoding_Strategies_for_text_generation/Decoding_Strategies_for_text_generation.ipynb" target="_blank" rel="noreferrer noopener">https://github.com/rohan-paul/MachineLearning-DeepLearning-Code-for-my-YouTube-Channel/blob/master/NLP/Decoding_Strategies_for_text_generation/Decoding_Strategies_for_text_generation.ipynb</a></li>
+<li><a href="https://vitalflux.com/greedy-search-vs-beam-search-decoding-concepts-examples/#:~:text=complex%20decoding%20methods.-,Drawbacks%20of%20Greedy%20Search%20Decoding%20Method,term%20implications%20of%20its%20choices" target="_blank" rel="noreferrer noopener">https://vitalflux.com/greedy-search-vs-beam-search-decoding-concepts-examples/#:~:text=complex decoding methods.-,Drawbacks of Greedy Search Decoding Method,term implications of its choices</a>.</li>
+<li><a href="https://medium.com/@jessica_lopez/understanding-greedy-search-and-beam-search-98c1e3cd821d" target="_blank" rel="noreferrer noopener">https://medium.com/@jessica_lopez/understanding-greedy-search-and-beam-search-98c1e3cd821d</a></li>
+<li><a href="https://towardsdatascience.com/decoding-strategies-that-you-need-to-know-for-response-generation-ba95ee0faadc#:~:text=Random%20Sampling%20with%20Temperature,1%2C%20there%20is%20no%20effect" target="_blank" rel="noreferrer noopener">https://towardsdatascience.com/decoding-strategies-that-you-need-to-know-for-response-generation-ba95ee0faadc#:~:text=Random Sampling with Temperature,1%2C there is no effect</a>.</li>
+<li><a href="https://windysavage.github.io/Decoding-strategies-in-text-generation/" target="_blank" rel="noreferrer noopener">https://windysavage.github.io/Decoding-strategies-in-text-generation/</a></li>
+<li><a href="https://peterchng.com/blog/2023/05/02/token-selection-strategies-top-k-top-p-and-temperature/" target="_blank" rel="noreferrer noopener">https://peterchng.com/blog/2023/05/02/token-selection-strategies-top-k-top-p-and-temperature/</a></li>
+</ul>
+
+</div>
+</div>
+</article>
+<nav class="pager" aria-label="More writing">
+<a class="pager-cell is-prev" href="/blog/llama-adapter/"><span class="mono">Older</span><span class="pager-title display">Supercharge Your LLaMA: Fine-Tuning Made Effortless and Efficient 🚀</span></a>
+<a class="pager-cell is-next" href="/blog/kv-cache/"><span class="mono">Newer</span><span class="pager-title display">Transformers Optimization: Part 1 - KV Cache</span></a>
+</nav>
+</main>
+<footer class="foot mono">
+<span>© 2026 Rajan Ghimire</span>
+<a href="/">Home</a>
+<a href="/blog/">All writing</a>
+<a href="mailto:rajan@rajanghimire.com">rajan@rajanghimire.com</a>
+<a href="#top">Back to top <svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
+</footer>
+<script>
+document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest(".code-copy")
+    if (!button || !navigator.clipboard) return
+    var code = button.closest(".code").querySelector("code")
+    navigator.clipboard.writeText(code.innerText).then(function () {
+        button.textContent = "Copied"
+        setTimeout(function () { button.textContent = "Copy" }, 1400)
+    })
+})
+</script>
+</body>
+</html>

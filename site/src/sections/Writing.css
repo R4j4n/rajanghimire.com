@@ -1,0 +1,94 @@
+/* Writing — the homepage's list of posts.
+
+   Kept beside its component rather than in styles.css. The same rule as the
+   rest of the page applies: everything here is difference-blended over the
+   canvas, so a fill is #fff with #000 contents, and anything muted is done
+   with opacity so it survives the hover inversion. */
+
+.posts {
+    border-top: 1.5px solid #fff;
+}
+
+.post-row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1.1fr) minmax(0, 0.9fr) 24px;
+    align-items: start;
+    gap: 16px clamp(24px, 4vw, 72px);
+    padding: clamp(24px, 3.2vw, 48px) clamp(8px, 1vw, 16px);
+    border-bottom: 1.5px solid #fff;
+    transition:
+        background-color 0.25s,
+        color 0.25s,
+        padding 0.5s var(--ease);
+}
+
+.post-row:hover {
+    background: #fff;
+    color: #000;
+    padding-left: clamp(16px, 2vw, 32px);
+}
+
+.post-num {
+    padding-top: 0.5em;
+}
+
+.post-main,
+.post-copy {
+    display: grid;
+    gap: 16px;
+}
+
+.post-title {
+    font-size: clamp(24px, 3.3vw, 58px);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+}
+
+.post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    opacity: 0.72;
+}
+
+.post-desc {
+    font-size: clamp(17px, 1.45vw, 22px);
+    font-weight: 600;
+    line-height: 1.32;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+}
+
+.post-tags {
+    line-height: 1.7;
+    opacity: 0.72;
+}
+
+.post-go {
+    display: grid;
+    padding-top: 0.5em;
+}
+
+.posts-more {
+    margin-top: clamp(28px, 4vh, 48px);
+}
+
+.posts-more sup {
+    font-size: 8px;
+    opacity: 0.65;
+}
+
+@media (max-width: 860px) {
+    .post-row {
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 14px 10px;
+    }
+
+    .post-copy {
+        grid-column: 2;
+    }
+
+    .post-go {
+        display: none;
+    }
+}

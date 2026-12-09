@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#000000" />
+<meta name="color-scheme" content="dark" />
+<title>Writing — Rajan Ghimire</title>
+<meta name="description" content="Notes on implementing deep-learning papers from scratch — transformers, LLaMA, LoRA, quantization, segmentation — by Rajan Ghimire." />
+<meta name="author" content="Rajan Ghimire" />
+<link rel="canonical" href="https://rajanghimire.com/blog/" />
+<meta property="og:title" content="Writing — Rajan Ghimire" />
+<meta property="og:description" content="Notes on implementing deep-learning papers from scratch — transformers, LLaMA, LoRA, quantization, segmentation — by Rajan Ghimire." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://rajanghimire.com/blog/" />
+<meta property="og:site_name" content="Rajan Ghimire" />
+<meta property="og:image" content="https://rajanghimire.com/img/hero.png" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Writing — Rajan Ghimire" />
+<meta name="twitter:description" content="Notes on implementing deep-learning papers from scratch — transformers, LLaMA, LoRA, quantization, segmentation — by Rajan Ghimire." />
+<link rel="icon" href="/img/hero.png" type="image/png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/blog/blog.css" />
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-67Y8TD8GHE"></script>
+    <script>
+      window.dataLayer = window.dataLayer || []
+      function gtag() { dataLayer.push(arguments) }
+      gtag('js', new Date())
+      gtag('config', 'G-67Y8TD8GHE')
+    </script>
+</head>
+<body id="top">
+<header class="top mono">
+<a class="top-mark" href="/" aria-label="Rajan Ghimire — home"><i></i>Rajan Ghimire</a>
+<nav class="top-links" aria-label="Primary">
+<a href="/blog/" aria-current="page">Writing</a>
+<a href="/#work">Work</a>
+<a href="/#contact">Contact</a>
+</nav>
+</header>
+<main class="wrap">
+<section class="masthead">
+<p class="index mono"><b>08</b>Posts</p>
+<h1 class="masthead-title display">Writing</h1>
+<p class="lead">Papers and architectures, rebuilt from scratch in PyTorch and written down while the details were still fresh.</p>
+</section>
+<div class="dots" aria-hidden="true"></div>
+<ol class="rows" reversed>
+<li>
+<a class="row" href="/blog/kv-cache/">
+<span class="row-num mono">08</span>
+<span class="row-main">
+<span class="row-title display">Transformers Optimization: Part 1 - KV Cache</span>
+<span class="row-meta mono"><time datetime="2023-10-07">07 Oct 2023</time><span>7 min read</span></span>
+</span>
+<span class="row-copy">
+<span class="row-desc">Understanding KV Cache, its working mechanism and comparison with vanilla architecture.</span>
+<span class="row-tags mono">Natural Language Processing · PyTorch · Large Language Models · Transformers</span>
+</span>
+<span class="row-go" aria-hidden="true"><svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></span>
+</a>
+</li>
+<li>
+<a class="row" href="/blog/text-decoding/">
+<span class="row-num mono">07</span>
+<span class="row-main">
+<span class="row-title display">Decoding Strategies in Language Models</span>
+<span class="row-meta mono"><time datetime="2023-09-15">15 Sep 2023</time><span>11 min read</span></span>
+</span>
+<span class="row-copy">
+<span class="row-desc">Exploring and implementing text decoding strategies in PyTorch</span>
+<span class="row-tags mono">Natural Language Processing · PyTorch · Large Language Models</span>
+</span>
+<span class="row-go" aria-hidden="true"><svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></span>
+</a>
+</li>
+<li>
+<a class="row" href="/blog/llama-adapter/">
+<span class="row-num mono">06</span>
+<span class="row-main">
+<span class="row-title display">Supercharge Your LLaMA: Fine-Tuning Made Effortless and Efficient 🚀</span>
+<span class="row-meta mono"><time datetime="2023-09-08">08 Sep 2023</time><span>10 min read</span></span>
+</span>
+<span class="row-copy">
+<span class="row-desc">Efficiency and versatility of the LLaMA-Adapter from scratch.</span>
+<span class="row-tags mono">Natural Language Processing · PyTorch · Large Language Models</span>
+</span>
+<span class="row-go" aria-hidden="true"><svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></span>
+</a>
+</li>
+<li>
+<a class="row" href="/blog/llama/">
+<span class="row-num mono">05</span>
+<span class="row-main">
+<span class="row-title display">The Secret Sauce of LLaMA🦙 : A Deep Dive!</span>
+<span class="row-meta mono"><time datetime="2023-08-20">20 Aug 2023</time><span>28 min read</span></span>
+</span>
+<span class="row-copy">
+<span class="row-desc">Understanding the ins and outs of Meta's LLaMa(Open and Efficient Foundation Language Models) from scratch.</span>
+<span class="row-tags mono">Natural Language Processing · PyTorch · Large Language Models</span>
+</span>
+<span class="row-go" aria-hidden="true"><svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></span>
+</a>
+</li>
+<li>
+<a class="row" href="/blog/semantic-segmentation/">
+<span class="row-num mono">04</span>
+<span class="row-main">
+<span class="row-title display">Semantic Segmentation from scratch in PyTorch.</span>
+<span class="row-meta mono"><time datetime="2023-07-25">25 Jul 2023</time><span>10 min read</span></span>
+</span>
+<span class="row-copy">
+<span class="row-desc">Custom person segmenter from scratch.</span>
+<span class="row-tags mono">Computer Vison · PyTorch</span>
+</span>
+<span class="row-go" aria-hidden="true"><svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></span>
+</a>
+</li>
+<li>
+<a class="row" href="/blog/quantization/">
+<span class="row-num mono">03</span>
+<span class="row-main">
+<span class="row-title display">Quantization in PyTorch: Optimizing Architectures for Enhanced Performance</span>
+<span class="row-meta mono"><time datetime="2023-07-15">15 Jul 2023</time><span>11 min read</span></span>
+</span>
+<span class="row-copy">
+<span class="row-desc">Dissecting Static, Dynamic and Quantization Aware Training in PyTorch.</span>
+<span class="row-tags mono">Deep Learning. · PyTorch</span>
+</span>
+<span class="row-go" aria-hidden="true"><svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></span>
+</a>
+</li>
+<li>
+<a class="row" href="/blog/lora/">
+<span class="row-num mono">02</span>
+<span class="row-main">
+<span class="row-title display">LORA(Low Rank Adaptation) : A Deeper Dive</span>
+<span class="row-meta mono"><time datetime="2023-03-06">06 Mar 2023</time><span>5 min read</span></span>
+</span>
+<span class="row-copy">
+<span class="row-desc">Exploring and Implementating LoRA in PyTorch.</span>
+<span class="row-tags mono">Natural Language Processing · PyTorch</span>
+</span>
+<span class="row-go" aria-hidden="true"><svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></span>
+</a>
+</li>
+<li>
+<a class="row" href="/blog/vision-transformer/">
+<span class="row-num mono">01</span>
+<span class="row-main">
+<span class="row-title display">Vision Transformer (ViT)</span>
+<span class="row-meta mono"><time datetime="2023-02-06">06 Feb 2023</time><span>13 min read</span></span>
+</span>
+<span class="row-copy">
+<span class="row-desc">ViT from scratch in pytorch</span>
+<span class="row-tags mono">Computer Vison · PyTorch</span>
+</span>
+<span class="row-go" aria-hidden="true"><svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></span>
+</a>
+</li>
+</ol>
+</main>
+<footer class="foot mono">
+<span>© 2026 Rajan Ghimire</span>
+<a href="/">Home</a>
+<a href="/blog/">All writing</a>
+<a href="mailto:rajan@rajanghimire.com">rajan@rajanghimire.com</a>
+<a href="#top">Back to top <svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#000000" />
+<meta name="color-scheme" content="dark" />
+<title>Semantic Segmentation from scratch in PyTorch. — Rajan Ghimire</title>
+<meta name="description" content="Custom person segmenter from scratch." />
+<meta name="author" content="Rajan Ghimire" />
+<link rel="canonical" href="https://rajanghimire.com/blog/semantic-segmentation/" />
+<meta property="og:title" content="Semantic Segmentation from scratch in PyTorch. — Rajan Ghimire" />
+<meta property="og:description" content="Custom person segmenter from scratch." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://rajanghimire.com/blog/semantic-segmentation/" />
+<meta property="og:site_name" content="Rajan Ghimire" />
+<meta property="og:image" content="https://rajanghimire.com/img/hero.png" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Semantic Segmentation from scratch in PyTorch. — Rajan Ghimire" />
+<meta name="twitter:description" content="Custom person segmenter from scratch." />
+<link rel="icon" href="/img/hero.png" type="image/png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/blog/blog.css" />
+<meta property="article:published_time" content="2023-07-25" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Semantic Segmentation from scratch in PyTorch.","description":"Custom person segmenter from scratch.","datePublished":"2023-07-25","author":{"@type":"Person","name":"Rajan Ghimire","url":"https://rajanghimire.com/"},"mainEntityOfPage":"https://rajanghimire.com/blog/semantic-segmentation/","keywords":"Computer Vison, PyTorch"}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-67Y8TD8GHE"></script>
+    <script>
+      window.dataLayer = window.dataLayer || []
+      function gtag() { dataLayer.push(arguments) }
+      gtag('js', new Date())
+      gtag('config', 'G-67Y8TD8GHE')
+    </script>
+</head>
+<body id="top">
+<header class="top mono">
+<a class="top-mark" href="/" aria-label="Rajan Ghimire — home"><i></i>Rajan Ghimire</a>
+<nav class="top-links" aria-label="Primary">
+<a href="/blog/">Writing</a>
+<a href="/#work">Work</a>
+<a href="/#contact">Contact</a>
+</nav>
+</header>
+<main class="wrap">
+<article>
+<header class="masthead">
+<p class="index mono"><b>04</b><a href="/blog/">Writing</a><time datetime="2023-07-25">25 Jul 2023</time><span>10 min read</span></p>
+<h1 class="post-title display">Semantic Segmentation from scratch in PyTorch.</h1>
+<p class="lead">Custom person segmenter from scratch.</p>
+<ul class="chips mono"><li>Computer Vison</li><li>PyTorch</li></ul>
+</header>
+<div class="dots" aria-hidden="true"></div>
+<div class="post">
+<aside class="toc" aria-label="Contents">
+<p class="mono">Contents</p>
+<ol>
+<li><a href="#deeplabv3-architecture">DeepLabv3+ Architecture:</a></li>
+<li><a href="#atrousdilated-convolution">Atrous(Dilated) Convolution:</a></li>
+<li class="sub"><a href="#atrous-convolution-block-in-pytorch">Atrous Convolution Block in pytorch:</a></li>
+<li><a href="#encoder">Encoder:</a></li>
+<li class="sub"><a href="#atrous-spatial-pyramid-pooling-aspp">Atrous Spatial Pyramid Pooling (ASPP):</a></li>
+<li class="sub"><a href="#encoder-block-in-pytorch">Encoder block in pytorch:</a></li>
+<li><a href="#decoder">Decoder:</a></li>
+<li><a href="#wrapping-up-the-architecture">Wrapping up the architecture:</a></li>
+<li><a href="#using-deeplabv3-for-person-segmentation">Using Deeplabv3+ for Person Segmentation:</a></li>
+<li class="sub"><a href="#datasets-and-dataloader">Datasets and Dataloader:</a></li>
+<li class="sub"><a href="#hyper-parameters-train-and-validation-loader">Hyper-parameters , train and validation loader</a></li>
+<li class="sub"><a href="#visualizing-the-trainloadervalloader">Visualizing the train_loader/val_loader:</a></li>
+<li><a href="#loss-and-metrics">Loss and Metrics:</a></li>
+<li><a href="#the-training-loop">The Training loop:</a></li>
+<li><a href="#testing-our-model">Testing our model:</a></li>
+</ol>
+</aside>
+<div class="prose">
+<p>In this blog, we will use DeepLabv3+ architecture to build our person segmentation pipeline entirely from scratch.
+<img src="/blog/img/deeplab/overall.jpg" alt="What We are going to build." loading="lazy" decoding="async"></p>
+<h2 id="deeplabv3-architecture"><strong><strong>DeepLabv3+ Architecture:</strong></strong></h2>
+<p>The DeepLabv3 paper was introduced in <strong>“Rethinking Atrous Convolution for Semantic Image Segmentation”</strong>. After DeepLabv1 and DeepLabv2 are invented, authors tried to RETHINK or restructure the DeepLab architecture and finally come up with a more enhanced DeepLabv3.</p>
+<p><img src="https://miro.medium.com/max/720/1*Llh9dQ1ZMBqPMOJSf7WaBQ.webp" alt="https://miro.medium.com/max/720/1*Llh9dQ1ZMBqPMOJSf7WaBQ.webp" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<p>The DeepLabv3+ was introduced in “<strong><strong>Encoder-Decoder with Atrous Separable Convolution for Semantic Image Segmentation</strong></strong>” paper. It combines Atrous Spatial Pyramid Pooling(ASSP) from <strong>DeepLabv1(a)</strong> and Encoder Decoder Architecture from <strong>DeepLabv2(b).</strong></p>
+<p><img src="https://i.imgur.com/f6fLtwg.png" alt="Architecture-of-DeepLabV3-with-backbone-network.png" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<h2 id="atrousdilated-convolution"><strong><strong>Atrous(Dilated) Convolution:</strong></strong></h2>
+<p><img src="https://miro.medium.com/max/640/1*SVkgHoFoiMZkjy54zM_SUw.gif" alt="              fig 1: 3x3 Atrous(dilated) Convolution in action" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="code-copy">Copy</button></div><pre><code>        fig 1: 3x3 Atrous(dilated) Convolution in action</code></pre></div>
+<p>Dilated convolutions introduce another parameter to the convolution layers called <strong>dilation rate ‘r’</strong>. The dilation factor controls the spacing between the kernel points. The convolution performed this way is also known as the à trous algorithm. By controlling the rate parameter, we can arbitrarily control the receptive fields of the convolution layer. The receptive field is defined as the size of the region of the input feature map that produces each output element. This allows the convolution filter to look at larger areas of the input(receptive field) without decreasing the spatial resolution or increasing kernel size.</p>
+<p><img src="https://miro.medium.com/max/640/1*xBz2R6qoArKjkthYzKLZMQ.png" alt="                Fig. 1.2: Standard vs Dilated Kernel" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="code-copy">Copy</button></div><pre><code>            Fig. 1.2: Standard vs Dilated Kernel</code></pre></div>
+<p>Atrous convolution is akin to the standard convolution except that the weights of an atrous convolution kernel are spaced <strong>r</strong> locations apart, i.e., the kernel of dilated convolution layers is sparse.</p>
+<p>The Convolutions and max-pooling used in deep convolutions and the max-pooling layer have disadvantages. At each step, the spatial resolution of the feature map is halved. Implanting or up-sampling the original feature map onto the original images results in sparse feature extraction.</p>
+<p><img src="https://miro.medium.com/max/720/1*dxK0C3WBBqk_eF0k8KRScQ.png" alt="https://miro.medium.com/max/720/1*dxK0C3WBBqk_eF0k8KRScQ.png" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<p>The Atrous convolution allows the convolution filter to look at larger areas of input field without decreasing the spatial resolution or increasing the kernel size.</p>
+<p><img src="https://miro.medium.com/max/720/1*zKvtCFhcHpMCQhhjanq12w.png" alt="https://miro.medium.com/max/720/1*zKvtCFhcHpMCQhhjanq12w.png" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<p>Let <strong>x</strong> be the input feature map, <strong>y</strong> be the output and <strong>w</strong> be the filter, then atrous convolution for each location <strong>i</strong> on the output <strong>y</strong> is :</p>
+<p><img src="https://miro.medium.com/max/608/1*Gm3S_I_8A4QWIgqmNSDjQQ.png" alt="https://miro.medium.com/max/608/1*Gm3S_I_8A4QWIgqmNSDjQQ.png" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<p>Where <em><strong>r</strong></em> corresponds to the dilation rate.  Here, by adjusting r we can control the filter’</p>
+<p>s field of view.</p>
+<h3 id="atrous-convolution-block-in-pytorch">Atrous Convolution Block in pytorch:</h3>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">Atrous_Convolution</span>(nn.Module):
+    <span class="hljs-string">&quot;&quot;&quot;
+		Compute Atrous/Dilated Convolution.
+    &quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">
+            self, input_channels, kernel_size, pad, dilation_rate,
+            output_channels=<span class="hljs-number">256</span></span>):
+        <span class="hljs-built_in">super</span>(Atrous_Convolution, <span class="hljs-variable language_">self</span>).__init__()
+
+        <span class="hljs-variable language_">self</span>.conv = nn.Conv2d(in_channels=input_channels,
+                              out_channels=output_channels,
+                              kernel_size=kernel_size, padding=pad,
+                              dilation=dilation_rate, bias=<span class="hljs-literal">False</span>)
+
+        <span class="hljs-variable language_">self</span>.batchnorm = nn.BatchNorm2d(output_channels)
+
+        <span class="hljs-variable language_">self</span>.relu = nn.ReLU(inplace=<span class="hljs-literal">True</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):
+
+        x = <span class="hljs-variable language_">self</span>.conv(x)
+        x = <span class="hljs-variable language_">self</span>.batchnorm(x)
+        x = <span class="hljs-variable language_">self</span>.relu(x)
+        <span class="hljs-keyword">return</span> x</code></pre></div>
+<h2 id="encoder">Encoder:</h2>
+<p>The Deeplabv3+ uses the Atrous Spatial Pyramid Pooling module, which probes convolution features at multiple scales by applying atrous convolution at different scales by applying atrous convolution with different rates with the image level features.</p>
+<h3 id="atrous-spatial-pyramid-pooling-aspp"><strong><strong>Atrous Spatial Pyramid Pooling (ASPP):</strong></strong></h3>
+<p>In ASPP, parallel atrous convolution with different rates is applied in the input feature map and fused together.  The ASSP enables to encode of multi-scale contextual information, as objects of the same class can have different scales in the image.</p>
+<p>In ASPP layer, one 1x1 convolution and three 3x3 convolutions with different rates (3, 6, 18) are applied. Also, an image pooling layer is applied for the global context. All filter layers have 256 filters with batch normalization. All the resulting filters from all the branches are then concatenated and passed through 1x1 convolution which generates the final logits.</p>
+<p><img src="https://miro.medium.com/max/720/1*_8p_KTPr5N0HSeIKV35G_g.png" alt="https://miro.medium.com/max/720/1*_8p_KTPr5N0HSeIKV35G_g.png" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<h3 id="encoder-block-in-pytorch">Encoder block in pytorch:</h3>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">ASSP</span>(nn.Module):
+    <span class="hljs-string">&quot;&quot;&quot;
+			Encoder of DeepLabv3+.
+    &quot;&quot;&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, in_channles, out_channles</span>):
+        <span class="hljs-string">&quot;&quot;&quot;Atrous Spatial Pyramid pooling layer
+        Args:
+            in_channles (int): No of input channel for Atrous_Convolution.
+            out_channles (int): No of output channel for Atrous_Convolution.
+        &quot;&quot;&quot;</span>
+        <span class="hljs-built_in">super</span>(ASSP, <span class="hljs-variable language_">self</span>).__init__()
+        <span class="hljs-variable language_">self</span>.conv_1x1 = Atrous_Convolution(
+            input_channels=in_channles, output_channels=out_channles,
+            kernel_size=<span class="hljs-number">1</span>, pad=<span class="hljs-number">0</span>, dilation_rate=<span class="hljs-number">1</span>)
+
+        <span class="hljs-variable language_">self</span>.conv_6x6 = Atrous_Convolution(
+            input_channels=in_channles, output_channels=out_channles,
+            kernel_size=<span class="hljs-number">3</span>, pad=<span class="hljs-number">6</span>, dilation_rate=<span class="hljs-number">6</span>)
+
+        <span class="hljs-variable language_">self</span>.conv_12x12 = Atrous_Convolution(
+            input_channels=in_channles, output_channels=out_channles,
+            kernel_size=<span class="hljs-number">3</span>, pad=<span class="hljs-number">12</span>, dilation_rate=<span class="hljs-number">12</span>)
+
+        <span class="hljs-variable language_">self</span>.conv_18x18 = Atrous_Convolution(
+            input_channels=in_channles, output_channels=out_channles,
+            kernel_size=<span class="hljs-number">3</span>, pad=<span class="hljs-number">18</span>, dilation_rate=<span class="hljs-number">18</span>)
+
+        <span class="hljs-variable language_">self</span>.image_pool = nn.Sequential(
+            nn.AdaptiveAvgPool2d(<span class="hljs-number">1</span>),
+            nn.Conv2d(
+                in_channels=in_channles, out_channels=out_channles,
+                kernel_size=<span class="hljs-number">1</span>, stride=<span class="hljs-number">1</span>, padding=<span class="hljs-number">0</span>, dilation=<span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>),
+            nn.BatchNorm2d(<span class="hljs-number">256</span>),
+            nn.ReLU(inplace=<span class="hljs-literal">True</span>))
+
+        <span class="hljs-variable language_">self</span>.final_conv = Atrous_Convolution(
+            input_channels=out_channles * <span class="hljs-number">5</span>, output_channels=out_channles,
+            kernel_size=<span class="hljs-number">1</span>, pad=<span class="hljs-number">0</span>, dilation_rate=<span class="hljs-number">1</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):
+        x_1x1 = <span class="hljs-variable language_">self</span>.conv_1x1(x)
+        x_6x6 = <span class="hljs-variable language_">self</span>.conv_6x6(x)
+        x_12x12 = <span class="hljs-variable language_">self</span>.conv_12x12(x)
+        x_18x18 = <span class="hljs-variable language_">self</span>.conv_18x18(x)
+        img_pool_opt = <span class="hljs-variable language_">self</span>.image_pool(x)
+        img_pool_opt = F.interpolate(
+            img_pool_opt, size=x_18x18.size()[<span class="hljs-number">2</span>:],
+            mode=<span class="hljs-string">&#x27;bilinear&#x27;</span>, align_corners=<span class="hljs-literal">True</span>)
+				<span class="hljs-comment"># concatination of all features</span>
+        concat = torch.cat(
+            (x_1x1, x_6x6, x_12x12, x_18x18, img_pool_opt),
+            dim=<span class="hljs-number">1</span>)
+        x_final_conv = <span class="hljs-variable language_">self</span>.final_conv(concat)
+        <span class="hljs-keyword">return</span> x_final_conv</code></pre></div>
+<h2 id="decoder">Decoder:</h2>
+<p>The encoder features are bi-linearly up-sampled by a factor of 4 and then concatenated with corresponding low-level features. 1X1 convolution is applied before concatenation so that the number of channels can be reduced. This is because the low-level features usually contain a large number of channels which may outweigh the importance of the rich encoder features. After concatenation, we apply 3X3 convolution to refine the features. The refined features are followed by another simple bi-linear up-sampling by a factor of 4.</p>
+<h2 id="wrapping-up-the-architecture">Wrapping up the architecture:</h2>
+<p>For the backbone network we will be using the ResNet50:</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">ResNet_50</span>(nn.Module):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, output_layer=<span class="hljs-literal">None</span></span>):
+        <span class="hljs-built_in">super</span>(ResNet_50, <span class="hljs-variable language_">self</span>).__init__()
+        <span class="hljs-variable language_">self</span>.pretrained = models.resnet50(pretrained=<span class="hljs-literal">True</span>)
+        <span class="hljs-variable language_">self</span>.output_layer = output_layer
+        <span class="hljs-variable language_">self</span>.layers = <span class="hljs-built_in">list</span>(<span class="hljs-variable language_">self</span>.pretrained._modules.keys())
+        <span class="hljs-variable language_">self</span>.layer_count = <span class="hljs-number">0</span>
+        <span class="hljs-keyword">for</span> l <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.layers:
+            <span class="hljs-keyword">if</span> l != <span class="hljs-variable language_">self</span>.output_layer:
+                <span class="hljs-variable language_">self</span>.layer_count += <span class="hljs-number">1</span>
+            <span class="hljs-keyword">else</span>:
+                <span class="hljs-keyword">break</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">1</span>, <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.layers)-<span class="hljs-variable language_">self</span>.layer_count):
+            <span class="hljs-variable language_">self</span>.dummy_var = <span class="hljs-variable language_">self</span>.pretrained._modules.pop(<span class="hljs-variable language_">self</span>.layers[-i])
+        <span class="hljs-variable language_">self</span>.net = nn.Sequential(<span class="hljs-variable language_">self</span>.pretrained._modules)
+        <span class="hljs-variable language_">self</span>.pretrained = <span class="hljs-literal">None</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):
+        x = <span class="hljs-variable language_">self</span>.net(x)
+        <span class="hljs-keyword">return</span> x</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">Deeplabv3Plus</span>(nn.Module):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, num_classes</span>):
+
+        <span class="hljs-built_in">super</span>(Deeplabv3Plus, <span class="hljs-variable language_">self</span>).__init__()
+
+        <span class="hljs-variable language_">self</span>.backbone = ResNet_50(output_layer=<span class="hljs-string">&#x27;layer3&#x27;</span>)
+
+        <span class="hljs-variable language_">self</span>.low_level_features = ResNet_50(output_layer=<span class="hljs-string">&#x27;layer1&#x27;</span>)
+
+        <span class="hljs-variable language_">self</span>.assp = ASSP(in_channles=<span class="hljs-number">1024</span>, out_channles=<span class="hljs-number">256</span>)
+
+        <span class="hljs-variable language_">self</span>.conv1x1 = Atrous_Convolution(
+            input_channels=<span class="hljs-number">256</span>, output_channels=<span class="hljs-number">48</span>, kernel_size=<span class="hljs-number">1</span>,
+            dilation_rate=<span class="hljs-number">1</span>, pad=<span class="hljs-number">0</span>)
+
+        <span class="hljs-variable language_">self</span>.conv_3x3 = nn.Sequential(
+            nn.Conv2d(<span class="hljs-number">304</span>, <span class="hljs-number">256</span>, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>),
+            nn.BatchNorm2d(<span class="hljs-number">256</span>),
+            nn.ReLU(inplace=<span class="hljs-literal">True</span>)
+        )
+
+        <span class="hljs-variable language_">self</span>.classifer = nn.Conv2d(<span class="hljs-number">256</span>, num_classes, <span class="hljs-number">1</span>)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):
+
+        x_backbone = <span class="hljs-variable language_">self</span>.backbone(x)
+        x_low_level = <span class="hljs-variable language_">self</span>.low_level_features(x)
+        x_assp = <span class="hljs-variable language_">self</span>.assp(x_backbone)
+        x_assp_upsampled = F.interpolate(
+            x_assp, scale_factor=(<span class="hljs-number">4</span>, <span class="hljs-number">4</span>),
+            mode=<span class="hljs-string">&#x27;bilinear&#x27;</span>, align_corners=<span class="hljs-literal">True</span>)
+        x_conv1x1 = <span class="hljs-variable language_">self</span>.conv1x1(x_low_level)
+        x_cat = torch.cat([x_conv1x1, x_assp_upsampled], dim=<span class="hljs-number">1</span>)
+        x_3x3 = <span class="hljs-variable language_">self</span>.conv_3x3(x_cat)
+        x_3x3_upscaled = F.interpolate(
+            x_3x3, scale_factor=(<span class="hljs-number">4</span>, <span class="hljs-number">4</span>),
+            mode=<span class="hljs-string">&#x27;bilinear&#x27;</span>, align_corners=<span class="hljs-literal">True</span>)
+        x_out = <span class="hljs-variable language_">self</span>.classifer(x_3x3_upscaled)
+        <span class="hljs-keyword">return</span> x_out</code></pre></div>
+<h2 id="using-deeplabv3-for-person-segmentation">Using Deeplabv3+ for Person Segmentation:</h2>
+<p>For the dateset,  we will be using person segmentation dataset. It consist of images and masks of 640X640 dimension with some augmentation like channel shuffle, rotation and Horizontal-flip etc.</p>
+<p>The dateset can be downloaded from :</p>
+<p><a href="https://www.kaggle.com/datasets/rajanghimire/person-segmentation?datasetId=2656948&amp;sortBy=dateRun&amp;tab=profile" target="_blank" rel="noreferrer noopener">Person segmentation</a></p>
+<h3 id="datasets-and-dataloader">Datasets and Dataloader:</h3>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> torch
+<span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+<span class="hljs-keyword">from</span> PIL <span class="hljs-keyword">import</span> Image
+<span class="hljs-keyword">from</span> torch.utils.data <span class="hljs-keyword">import</span> Dataset, DataLoader
+
+TRAIN_IMG_DIR = <span class="hljs-string">&quot;data/new_data/train/image&quot;</span>
+TRAIN_MASK_DIR = <span class="hljs-string">&quot;data/new_data/train/mask&quot;</span>
+VAL_IMG_DIR = <span class="hljs-string">&quot;data/new_data/test/image&quot;</span>
+VAL_MASK_DIR = <span class="hljs-string">&quot;data/new_data/test/mask&quot;</span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">PersonSegmentData</span>(<span class="hljs-title class_ inherited__">Dataset</span>):
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, image_dir, mask_dir, transform=<span class="hljs-literal">None</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-built_in">super</span>(PersonSegmentData, <span class="hljs-variable language_">self</span>).__init__()
+        <span class="hljs-variable language_">self</span>.image_dir = image_dir
+        <span class="hljs-variable language_">self</span>.mask_dir = mask_dir
+        <span class="hljs-variable language_">self</span>.transform = transform
+        <span class="hljs-variable language_">self</span>.images = os.listdir(image_dir)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__len__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.images)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__getitem__</span>(<span class="hljs-params">self, index</span>):
+        image_path = os.path.join(<span class="hljs-variable language_">self</span>.image_dir, <span class="hljs-variable language_">self</span>.images[index])
+        mask_path = os.path.join(
+            <span class="hljs-variable language_">self</span>.mask_dir, <span class="hljs-variable language_">self</span>.images[index].replace(<span class="hljs-string">&quot;.jpg&quot;</span>, <span class="hljs-string">&quot;.png&quot;</span>))
+
+        image = np.array(Image.<span class="hljs-built_in">open</span>(image_path).convert(<span class="hljs-string">&quot;RGB&quot;</span>))
+        mask = np.array(Image.<span class="hljs-built_in">open</span>(mask_path).convert(<span class="hljs-string">&quot;L&quot;</span>),
+                        dtype=np.float32)  <span class="hljs-comment"># l -&gt; grayscale</span>
+        mask[mask == <span class="hljs-number">255.0</span>] = <span class="hljs-number">1.0</span>
+
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.transform <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:
+            augemantations = <span class="hljs-variable language_">self</span>.transform(image=image, mask=mask)
+            image = augemantations[<span class="hljs-string">&#x27;image&#x27;</span>]
+            mask = augemantations[<span class="hljs-string">&#x27;mask&#x27;</span>]
+        <span class="hljs-keyword">return</span> image, mask
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">get_data_loaders</span>(<span class="hljs-params">
+        train_dir, train_mask_dir, val_dir, val_maskdir, batch_size,
+        train_transform, val_transform, num_workers=<span class="hljs-number">4</span>, pin_memory=<span class="hljs-literal">True</span></span>):
+
+    train_ds = PersonSegmentData(
+        image_dir=train_dir, mask_dir=train_mask_dir,
+        transform=train_transform)
+
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        pin_memory=pin_memory,
+        shuffle=<span class="hljs-literal">True</span>,
+    )
+
+    val_ds = PersonSegmentData(
+        image_dir=val_dir,
+        mask_dir=val_maskdir,
+        transform=val_transform,
+    )
+
+    val_loader = DataLoader(
+        val_ds,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        pin_memory=pin_memory,
+        shuffle=<span class="hljs-literal">False</span>,
+    )
+
+    <span class="hljs-keyword">return</span> train_loader, val_loader
+</code></pre></div>
+<h3 id="hyper-parameters-train-and-validation-loader">Hyper-parameters , train and validation loader</h3>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">import</span> os 
+<span class="hljs-keyword">import</span> torch
+<span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+<span class="hljs-keyword">from</span> PIL <span class="hljs-keyword">import</span> Image
+<span class="hljs-keyword">import</span> albumentations <span class="hljs-keyword">as</span> A
+<span class="hljs-keyword">from</span> torch.utils.data <span class="hljs-keyword">import</span> Dataset , DataLoader
+<span class="hljs-keyword">from</span> albumentations.pytorch <span class="hljs-keyword">import</span> ToTensorV2
+<span class="hljs-keyword">from</span> tqdm <span class="hljs-keyword">import</span> tqdm
+<span class="hljs-keyword">import</span> torch.nn <span class="hljs-keyword">as</span> nn
+<span class="hljs-keyword">import</span> torch.optim <span class="hljs-keyword">as</span> optim
+
+LEARNING_RATE = <span class="hljs-number">1e-4</span>
+DEVICE = <span class="hljs-string">&quot;cuda&quot;</span> <span class="hljs-keyword">if</span> torch.cuda.is_available() <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;cpu&quot;</span>
+BATCH_SIZE = <span class="hljs-number">8</span>
+NUM_EPOCHS = <span class="hljs-number">10</span>
+NUM_WORKERS = <span class="hljs-number">4</span>
+PIN_MEMORY = <span class="hljs-literal">True</span>
+LOAD_MODEL = <span class="hljs-literal">False</span>
+
+<span class="hljs-comment"># train transform </span>
+train_transform = A.Compose(
+    [
+        A.Normalize(
+            mean=[<span class="hljs-number">0.0</span>, <span class="hljs-number">0.0</span>, <span class="hljs-number">0.0</span>],
+            std=[<span class="hljs-number">1.0</span>, <span class="hljs-number">1.0</span>, <span class="hljs-number">1.0</span>],
+            max_pixel_value=<span class="hljs-number">255.0</span>,
+        ),
+        ToTensorV2(),
+    ],
+)
+
+<span class="hljs-comment"># validation transfroms</span>
+val_transforms = A.Compose(
+    [
+        A.Normalize(
+            mean=[<span class="hljs-number">0.0</span>, <span class="hljs-number">0.0</span>, <span class="hljs-number">0.0</span>],
+            std=[<span class="hljs-number">1.0</span>, <span class="hljs-number">1.0</span>, <span class="hljs-number">1.0</span>],
+            max_pixel_value=<span class="hljs-number">255.0</span>,
+        ),
+        ToTensorV2(),
+    ],
+)
+
+train_loader , val_loader = get_data_loaders(
+    TRAIN_IMG_DIR,
+    TRAIN_MASK_DIR,
+    VAL_IMG_DIR,
+    VAL_MASK_DIR,
+    BATCH_SIZE,
+    train_transform, 
+    val_transforms
+)</code></pre></div>
+<h3 id="visualizing-the-trainloadervalloader">Visualizing the train_loader/val_loader:</h3>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">import</span> matplotlib.pyplot <span class="hljs-keyword">as</span> plt
+<span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">show_transformed</span>(<span class="hljs-params">train_loader</span>):
+    batch = <span class="hljs-built_in">next</span>(<span class="hljs-built_in">iter</span>(train_loader))
+    images, labels = batch
+
+    <span class="hljs-keyword">for</span> img , mask <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(images,labels):
+        plt.figure(figsize=(<span class="hljs-number">11</span>,<span class="hljs-number">11</span>))
+
+        plt.subplot(<span class="hljs-number">1</span>,<span class="hljs-number">2</span>,<span class="hljs-number">1</span>)
+        plt.imshow(np.transpose(img , (<span class="hljs-number">1</span>,<span class="hljs-number">2</span>,<span class="hljs-number">0</span>)))
+
+        plt.subplot(<span class="hljs-number">1</span>,<span class="hljs-number">2</span>,<span class="hljs-number">2</span>)
+        plt.imshow(mask.reshape(mask.shape[<span class="hljs-number">0</span>],mask.shape[<span class="hljs-number">1</span>] , <span class="hljs-number">1</span>))
+
+    
+    
+show_transformed(val_loader)</code></pre></div>
+<p><img src="https://i.imgur.com/ZrFB5FO.png" alt="Output" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<p><img src="https://i.imgur.com/Qxbtftz.png" alt="Output" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<p><img src="https://i.imgur.com/zriIgsE.png" alt="Output" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<h2 id="loss-and-metrics">Loss and Metrics:</h2>
+<p><strong>Dice loss:</strong></p>
+<p>The Dice coefficient, or Dice-Sørensen coefficient, is a common metric for pixel segmentation that can also be modified to act as a loss function.</p>
+<p><img src="https://i.stack.imgur.com/OsH4y.png" alt="https://i.stack.imgur.com/OsH4y.png" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<p>We prefer Dice Loss instead of Cross Entropy because most of the semantic segmentation comes from an unbalanced dateset. So, how most of the semantic segmentation datasets are unbalanced? Suppose you have an image of a cat and you want to segment your image as cat(foreground) vs not-cat(background). In most of these image cases you will likely see most of the pixel in an image that is not-cat (background). And on an average you may find that 70-90% of the pixel in the image corresponds to background and only 10-30% on the foreground. So, if we use CE loss the algorithm may predict most of the pixel as background even when they are not and still get low errors. But in case of Dice Loss ( function of Intersection and Union over foreground pixel ) if the model predicts all the pixel as background the intersection would be 0 this would give rise to error=1 ( maximum error as Dice loss is between 0 and 1).  Hence, Dice loss gives low error as it focuses on maximizing the intersection area over foreground while minimizing the Union over foreground. For our task we will be using the <strong>BCEDice</strong> lossThis loss combines Dice loss with the standard binary cross-entropy (BCE) loss that is generally the default for segmentation models. Combining the two methods allows for some diversity in the loss, while benefiting from the stability of BCE.</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">DiceBCELoss</span>(nn.Module):
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, weight=<span class="hljs-literal">None</span>, size_average=<span class="hljs-literal">True</span></span>):
+        <span class="hljs-built_in">super</span>(DiceBCELoss, <span class="hljs-variable language_">self</span>).__init__()
+        <span class="hljs-variable language_">self</span>.bce_losss = nn.BCEWithLogitsLoss()
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, inputs, targets, smooth=<span class="hljs-number">1</span></span>):
+
+        BCE = <span class="hljs-variable language_">self</span>.bce_losss(inputs, targets)
+
+        inputs = torch.sigmoid(inputs)
+
+        <span class="hljs-comment"># flatten label and prediction tensors</span>
+        inputs = inputs.view(-<span class="hljs-number">1</span>)
+        targets = targets.view(-<span class="hljs-number">1</span>)
+
+        intersection = (inputs * targets).<span class="hljs-built_in">sum</span>()
+        dice_loss = <span class="hljs-number">1</span> - (<span class="hljs-number">2.</span>*intersection + smooth)/(
+            inputs.<span class="hljs-built_in">sum</span>() + targets.<span class="hljs-built_in">sum</span>() + smooth)
+        Dice_BCE = BCE + dice_loss
+
+        <span class="hljs-keyword">return</span> Dice_BCE</code></pre></div>
+<p><strong>IOU:</strong></p>
+<p>Here we will be using the intersection over union as a performance metric for each batch in the training datasets. It is used to detect if the image is segmented right and how perfectly the image is segmented.</p>
+<p>The IoU of a proposed set of object pixels and a set of true object pixels is calculated as:</p>
+<p><img src="https://miro.medium.com/max/720/1*ijgBc4dCoyQuzCZhw0j5bw.png" alt="https://miro.medium.com/max/720/1*ijgBc4dCoyQuzCZhw0j5bw.png" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">IOU</span>(nn.Module):
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, weight=<span class="hljs-literal">None</span>, size_average=<span class="hljs-literal">True</span></span>):
+        <span class="hljs-built_in">super</span>(IOU, <span class="hljs-variable language_">self</span>).__init__()
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, inputs, targets, smooth=<span class="hljs-number">1</span></span>):
+
+        <span class="hljs-comment"># comment out if your model contains a sigmoid or equivalent activation layer</span>
+        inputs = torch.sigmoid(inputs)
+
+        <span class="hljs-comment"># flatten label and prediction tensors</span>
+        inputs = inputs.view(-<span class="hljs-number">1</span>)
+        targets = targets.view(-<span class="hljs-number">1</span>)
+
+        <span class="hljs-comment"># intersection is equivalent to True Positive count</span>
+        <span class="hljs-comment"># union is the mutually inclusive area of all labels &amp; predictions</span>
+        intersection = (inputs * targets).<span class="hljs-built_in">sum</span>()
+        total = (inputs + targets).<span class="hljs-built_in">sum</span>()
+        union = total - intersection
+
+        IoU = (intersection + smooth)/(union + smooth)
+
+        <span class="hljs-keyword">return</span> IoU</code></pre></div>
+<h2 id="the-training-loop">The Training loop:</h2>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">def</span> <span class="hljs-title function_">save_checkpoint</span>(<span class="hljs-params">state, filename=<span class="hljs-string">&quot;resize.pth.tar&quot;</span></span>):
+		<span class="hljs-string">&quot;&quot;&quot;
+			saves checkpoint for each epoch
+		&quot;&quot;&quot;</span>
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;=&gt; Saving checkpoint&quot;</span>)
+    torch.save(state, filename)
+
+model = Deeplabv3Plus(num_classes=<span class="hljs-number">1</span>).to(DEVICE)
+loss_fn = DiceBCELoss()
+iou_fn = IOU()
+scaler = torch.cuda.amp.GradScaler()
+optimizer = optim.Adam(model.parameters(), lr = LEARNING_RATE)
+
+train_iou = []
+train_loss = []
+
+<span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(NUM_EPOCHS):
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Epoch: <span class="hljs-subst">{epoch+<span class="hljs-number">1</span>}</span>/<span class="hljs-subst">{NUM_EPOCHS}</span>&quot;</span>)
+
+    iterations = <span class="hljs-number">0</span>
+    iter_loss = <span class="hljs-number">0.0</span>
+    iter_iou = <span class="hljs-number">0.0</span>
+
+    batch_loop = tqdm(train_loader)
+    <span class="hljs-keyword">for</span> batch_idx,(data,targets) <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(batch_loop):
+
+        data = data.to(device = DEVICE)
+        targets = targets.<span class="hljs-built_in">float</span>().unsqueeze(<span class="hljs-number">1</span>).to(device=DEVICE)
+
+        <span class="hljs-keyword">with</span> torch.cuda.amp.autocast():
+            predictions = model(data)
+            loss = loss_fn(predictions , targets)
+            iou = iou_fn(predictions , targets)
+
+            iter_loss += loss.item()
+            iter_iou += iou.item()
+
+        optimizer.zero_grad()
+        scaler.scale(loss).backward()
+        scaler.step(optimizer)
+        scaler.update()
+
+        iterations += <span class="hljs-number">1</span> 
+        batch_loop.set_postfix(diceloss = loss.item(), iou = iou.item())
+
+    train_loss.append(iter_loss / iterations)
+    train_iou.append(iter_iou/iterations)
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Epoch: <span class="hljs-subst">{epoch+<span class="hljs-number">1</span>}</span>/<span class="hljs-subst">{NUM_EPOCHS}</span>, Training loss: <span class="hljs-subst">{<span class="hljs-built_in">round</span>(train_loss[-<span class="hljs-number">1</span>] , <span class="hljs-number">3</span>)}</span>&quot;</span>)
+
+    checkpoint = {
+    <span class="hljs-string">&quot;state_dict&quot;</span> : model.state_dict(), 
+    <span class="hljs-string">&quot;optimizer&quot;</span> : optimizer.state_dict()
+        }
+    save_checkpoint(checkpoint)
+
+    num_correct = <span class="hljs-number">0</span>
+    num_pixels = <span class="hljs-number">0</span>
+    dice_score = <span class="hljs-number">0</span>
+    model.<span class="hljs-built_in">eval</span>()
+
+    <span class="hljs-keyword">with</span> torch.no_grad():
+        <span class="hljs-keyword">for</span> x, y <span class="hljs-keyword">in</span> val_loader:
+            x = x.to(DEVICE)
+            y = y.to(DEVICE).unsqueeze(<span class="hljs-number">1</span>)
+            preds = torch.sigmoid(model(x))
+            preds = (preds &gt; <span class="hljs-number">0.5</span>).<span class="hljs-built_in">float</span>()
+            num_correct += (preds == y).<span class="hljs-built_in">sum</span>()
+            num_pixels += torch.numel(preds)
+            dice_score += (<span class="hljs-number">2</span> * (preds * y).<span class="hljs-built_in">sum</span>()) / (
+                (preds + y).<span class="hljs-built_in">sum</span>() + <span class="hljs-number">1e-8</span>
+            )
+
+    <span class="hljs-built_in">print</span>(
+        <span class="hljs-string">f&quot;Got <span class="hljs-subst">{num_correct}</span>/<span class="hljs-subst">{num_pixels}</span> with acc <span class="hljs-subst">{num_correct/num_pixels*<span class="hljs-number">100</span>:<span class="hljs-number">.2</span>f}</span>&quot;</span>
+    )
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Dice score: <span class="hljs-subst">{dice_score/<span class="hljs-built_in">len</span>(val_loader)}</span>&quot;</span>)
+    model.train()
+</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>Epoch: <span class="hljs-number">1</span>/<span class="hljs-number">10</span>
+<span class="hljs-number">100</span>%|██████████| <span class="hljs-number">2556</span>/<span class="hljs-number">2556</span> [<span class="hljs-number">22</span>:<span class="hljs-number">30</span>&lt;<span class="hljs-number">00</span>:<span class="hljs-number">00</span>,  <span class="hljs-number">1.89</span>it/s, diceloss=<span class="hljs-number">0.108</span>, iou=<span class="hljs-number">0.902</span>]
+Epoch: <span class="hljs-number">1</span>/<span class="hljs-number">10</span>, 
+Training loss: <span class="hljs-number">0.24</span>
+=&gt; Saving checkpoint
+Got <span class="hljs-number">222509495</span>/<span class="hljs-number">232243200</span> <span class="hljs-keyword">with</span> acc <span class="hljs-number">95.81</span>
+Dice score: <span class="hljs-number">0.9310375452041626</span>
+
+Epoch: <span class="hljs-number">2</span>/<span class="hljs-number">10</span>
+<span class="hljs-number">100</span>%|██████████| <span class="hljs-number">2556</span>/<span class="hljs-number">2556</span> [<span class="hljs-number">22</span>:<span class="hljs-number">33</span>&lt;<span class="hljs-number">00</span>:<span class="hljs-number">00</span>,  <span class="hljs-number">1.89</span>it/s, diceloss=<span class="hljs-number">0.0504</span>, iou=<span class="hljs-number">0.943</span>]
+Epoch: <span class="hljs-number">2</span>/<span class="hljs-number">10</span>, Training loss: <span class="hljs-number">0.136</span>
+=&gt; Saving checkpoint
+Got <span class="hljs-number">225145355</span>/<span class="hljs-number">232243200</span> <span class="hljs-keyword">with</span> acc <span class="hljs-number">96.94</span>
+Dice score: <span class="hljs-number">0.9528669714927673</span>
+.
+.
+.
+.
+Epoch: <span class="hljs-number">10</span>/<span class="hljs-number">10</span>
+<span class="hljs-number">100</span>%|██████████| <span class="hljs-number">2556</span>/<span class="hljs-number">2556</span> [<span class="hljs-number">22</span>:<span class="hljs-number">33</span>&lt;<span class="hljs-number">00</span>:<span class="hljs-number">00</span>,  <span class="hljs-number">1.89</span>it/s, diceloss=<span class="hljs-number">0.0361</span>, iou=<span class="hljs-number">0.972</span>]
+Epoch: <span class="hljs-number">10</span>/<span class="hljs-number">10</span>, Training loss: <span class="hljs-number">0.042</span>
+=&gt; Saving checkpoint
+Got <span class="hljs-number">226039920</span>/<span class="hljs-number">232243200</span> <span class="hljs-keyword">with</span> acc <span class="hljs-number">97.33</span>
+Dice score: <span class="hljs-number">0.9583981037139893</span>
+</code></pre></div>
+<p><img src="https://i.imgur.com/uPN9UrP.png" alt="Fig: BCEDice loss and iou over 10 epochs" loading="lazy" decoding="async" referrerpolicy="no-referrer"></p>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="code-copy">Copy</button></div><pre><code>                        Fig: BCEDice loss and iou over 10 epochs</code></pre></div>
+<p>Entire training process can be found here:</p>
+<p><a href="https://www.kaggle.com/code/rajanghimire/segmentation-deeplabv3/notebook" target="_blank" rel="noreferrer noopener">Segmentation_Deeplabv3+</a></p>
+<h2 id="testing-our-model">Testing our model:</h2>
+<p>Lets build a pipeline that blurs and removes the background from images using generated masks.</p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">from</span> models.deeplabv3plus <span class="hljs-keyword">import</span> Deeplabv3Plus
+<span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">import</span> torch
+<span class="hljs-keyword">import</span> torchvision
+<span class="hljs-keyword">import</span> cv2
+<span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+<span class="hljs-keyword">from</span> PIL <span class="hljs-keyword">import</span> Image
+<span class="hljs-keyword">import</span> albumentations <span class="hljs-keyword">as</span> A
+<span class="hljs-keyword">from</span> albumentations.pytorch <span class="hljs-keyword">import</span> ToTensorV2
+<span class="hljs-keyword">from</span> torch.utils.data <span class="hljs-keyword">import</span> Dataset, DataLoader
+<span class="hljs-keyword">from</span> models.deeplabv3plus <span class="hljs-keyword">import</span> Deeplabv3Plus
+<span class="hljs-keyword">from</span> copy <span class="hljs-keyword">import</span> deepcopy
+DEVICE = <span class="hljs-string">&quot;cuda:0&quot;</span>
+<span class="hljs-keyword">import</span> warnings
+warnings.filterwarnings(<span class="hljs-string">&quot;ignore&quot;</span>)
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">resize_with_aspect_ratio</span>(<span class="hljs-params">
+    image, width=<span class="hljs-literal">None</span>, height=<span class="hljs-literal">None</span>, inter=cv2.INTER_AREA
+</span>):
+    dim = <span class="hljs-literal">None</span>
+    (h, w) = image.shape[:<span class="hljs-number">2</span>]
+
+    <span class="hljs-keyword">if</span> width <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">and</span> height <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">return</span> image
+    <span class="hljs-keyword">if</span> width <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+        r = height / <span class="hljs-built_in">float</span>(h)
+        dim = (<span class="hljs-built_in">int</span>(w * r), height)
+    <span class="hljs-keyword">else</span>:
+        r = width / <span class="hljs-built_in">float</span>(w)
+        dim = (width, <span class="hljs-built_in">int</span>(h * r))
+
+    <span class="hljs-keyword">return</span> cv2.resize(image, dim, interpolation=inter)
+
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">ImageDataset</span>(<span class="hljs-title class_ inherited__">Dataset</span>):
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, images: np.ndarray, transform=<span class="hljs-literal">None</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-built_in">super</span>(ImageDataset, <span class="hljs-variable language_">self</span>).__init__()
+        <span class="hljs-variable language_">self</span>.transform = transform
+        <span class="hljs-variable language_">self</span>.images = images
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__len__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.images)
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__getitem__</span>(<span class="hljs-params">self, index</span>):
+        image = <span class="hljs-variable language_">self</span>.images[index]
+        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+
+        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.transform <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:
+            augemantations = <span class="hljs-variable language_">self</span>.transform(image=image)
+            image = augemantations[<span class="hljs-string">&#x27;image&#x27;</span>]
+        <span class="hljs-keyword">return</span> image</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> <span class="hljs-type">Union</span>, <span class="hljs-type">Literal</span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">SegmentBackground</span>():
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, model_pth: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-variable language_">self</span>.transforms_ = A.Compose(
+            [
+                A.Normalize(
+                    mean=[<span class="hljs-number">0.0</span>, <span class="hljs-number">0.0</span>, <span class="hljs-number">0.0</span>],
+                    std=[<span class="hljs-number">1.0</span>, <span class="hljs-number">1.0</span>, <span class="hljs-number">1.0</span>],
+                    max_pixel_value=<span class="hljs-number">255.0</span>,
+                ),
+                A.Resize(<span class="hljs-number">640</span>, <span class="hljs-number">640</span>, p=<span class="hljs-number">1.0</span>),
+                ToTensorV2(),
+            ],)
+
+        <span class="hljs-variable language_">self</span>.model = Deeplabv3Plus(num_classes=<span class="hljs-number">1</span>).to(DEVICE)
+        state = torch.load(model_pth, map_location=DEVICE)
+        <span class="hljs-variable language_">self</span>.model.load_state_dict(state[<span class="hljs-string">&#x27;state_dict&#x27;</span>])
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">blur_backgrond</span>(<span class="hljs-params">self, image, mask</span>):
+
+        mask = mask[<span class="hljs-number">0</span>].cpu().numpy().transpose(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0</span>)
+        new_mapp = deepcopy(mask)
+        new_mapp[mask == <span class="hljs-number">0.0</span>] = <span class="hljs-number">0</span>
+        new_mapp[mask == <span class="hljs-number">1.0</span>] = <span class="hljs-number">255</span>
+
+        orig_imginal = np.array(image)
+        mapping_resized = cv2.resize(new_mapp,
+                                     (orig_imginal.shape[<span class="hljs-number">1</span>],
+                                      orig_imginal.shape[<span class="hljs-number">0</span>]),
+                                     Image.ANTIALIAS)
+
+        mapping_resized = mapping_resized.astype(<span class="hljs-string">&quot;uint8&quot;</span>)
+        mapping_resized = cv2.GaussianBlur(mapping_resized, (<span class="hljs-number">0</span>,<span class="hljs-number">0</span>), sigmaX=<span class="hljs-number">3</span>, sigmaY=<span class="hljs-number">3</span>, borderType = cv2.BORDER_DEFAULT)
+        
+
+        blurred = cv2.GaussianBlur(mapping_resized, (<span class="hljs-number">15</span>, <span class="hljs-number">15</span>), sigmaX=<span class="hljs-number">0</span>)
+        _, thresholded_img = cv2.threshold(
+            blurred, <span class="hljs-number">0</span>, <span class="hljs-number">255</span>, cv2.THRESH_BINARY+cv2.THRESH_OTSU)
+        mapping = cv2.cvtColor(thresholded_img, cv2.COLOR_GRAY2RGB)
+
+        blurred_original_image = cv2.GaussianBlur(orig_imginal,
+                                                  (<span class="hljs-number">151</span>, <span class="hljs-number">151</span>), <span class="hljs-number">0</span>)
+        layered_image = np.where(mapping != (<span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>),
+                                 orig_imginal,
+                                 blurred_original_image)
+
+        <span class="hljs-keyword">return</span> layered_image
+        
+        
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">remove</span>(<span class="hljs-params">self,image:np.ndarray, mask: np.ndarray</span>) -&gt; np.ndarray:
+
+        mask = mask[<span class="hljs-number">0</span>].cpu().numpy().transpose(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0</span>)
+        new_mapp = deepcopy(mask)
+        new_mapp[mask == <span class="hljs-number">0.0</span>] = <span class="hljs-number">0</span>
+        new_mapp[mask == <span class="hljs-number">1.0</span>] = <span class="hljs-number">255</span>
+        
+        orig_imginal = np.array(image)
+        mapping_resized = cv2.resize(new_mapp,
+                                     (orig_imginal.shape[<span class="hljs-number">1</span>],
+                                      orig_imginal.shape[<span class="hljs-number">0</span>]),
+                                     Image.ANTIALIAS)
+
+        mapping_resized = mapping_resized.astype(<span class="hljs-string">&quot;uint8&quot;</span>)
+        
+        <span class="hljs-comment"># mapping_resized = cv2.GaussianBlur(mapping_resized, (0,0), sigmaX=5, sigmaY=5, borderType = cv2.BORDER_DEFAULT)</span>
+
+        kernel = np.ones((<span class="hljs-number">5</span>, <span class="hljs-number">5</span>), np.uint8)
+        mapping_resized = cv2.erode(mapping_resized, kernel, iterations=<span class="hljs-number">1</span>)
+
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Mapping Resized: <span class="hljs-subst">{mapping_resized.shape}</span>&quot;</span>)
+        <span class="hljs-comment"># Extract the object using the mask</span>
+        masked_object = cv2.bitwise_and(image, image, mask=mapping_resized)
+        
+        background = np.where(mapping_resized==<span class="hljs-number">0</span>,<span class="hljs-number">255</span>,<span class="hljs-number">0</span>).astype(np.uint8)
+        
+        finalimage = cv2.cvtColor(background,cv2.COLOR_BGR2RGB)+masked_object
+        
+        <span class="hljs-keyword">return</span> finalimage
+    
+    
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">segement</span>(<span class="hljs-params">self, image:np.ndarray, operation_type:<span class="hljs-type">Literal</span>[<span class="hljs-string">&quot;blur&quot;</span>,<span class="hljs-string">&quot;remove&quot;</span>] </span>)-&gt; np.ndarray:
+        <span class="hljs-string">&quot;&quot;&quot;_summary_
+
+        Args:
+            images_list (_type_): _description_
+        &quot;&quot;&quot;</span>
+
+        images = ImageDataset([image],
+                                transform=<span class="hljs-variable language_">self</span>.transforms_)   
+                     
+        loader = torch.utils.data.DataLoader(
+            images, batch_size=<span class="hljs-number">1</span>, num_workers=<span class="hljs-number">1</span>)
+
+        <span class="hljs-variable language_">self</span>.model.<span class="hljs-built_in">eval</span>()
+
+        <span class="hljs-keyword">for</span> img <span class="hljs-keyword">in</span> loader:
+            img = img.to(device=DEVICE)
+            <span class="hljs-keyword">with</span> torch.no_grad():
+                preds = torch.sigmoid(<span class="hljs-variable language_">self</span>.model(img))
+                mask = (preds &gt; <span class="hljs-number">0.5</span>).<span class="hljs-built_in">float</span>()
+        
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Shape of mask&quot;</span>,mask.shape)
+        <span class="hljs-keyword">if</span> operation_type == <span class="hljs-string">&quot;blur&quot;</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.blur_backgrond(image, mask)
+
+                
+        <span class="hljs-keyword">elif</span> operation_type ==<span class="hljs-string">&quot;remove&quot;</span>:
+
+            <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.remove(image,mask)
+        
+
+        
+        <span class="hljs-keyword">else</span>:
+            <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;Invalid operation_type. It must be either &#x27;blur&#x27; or &#x27;remove&#x27;.&quot;</span>)
+                
+                </code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code><span class="hljs-keyword">import</span> cv2
+<span class="hljs-keyword">from</span> PIL <span class="hljs-keyword">import</span> Image
+<span class="hljs-keyword">from</span> IPython.display <span class="hljs-keyword">import</span> display
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">display_cv2</span>(<span class="hljs-params">img</span>):
+
+    <span class="hljs-comment"># Convert the image from BGR to RGB (OpenCV uses BGR, but PIL uses RGB)</span>
+    image_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+
+    <span class="hljs-comment"># Convert the OpenCV image to a PIL image</span>
+    pil_image = Image.fromarray(image_rgb)
+
+    <span class="hljs-comment"># Display the image using IPython.display</span>
+    display(pil_image)</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>
+segmenter = SegmentBackground(<span class="hljs-string">&quot;resize.pth.tar&quot;</span>)
+</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>test_pth = <span class="hljs-string">&quot;pexels_test_2.jpg&quot;</span>
+
+img = cv2.imread(test_pth)
+img = resize_with_aspect_ratio(img,<span class="hljs-number">720</span>)
+
+</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>segmented = segmenter.segement(img,operation_type=<span class="hljs-string">&quot;remove&quot;</span>)</code></pre></div>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="code-copy">Copy</button></div><pre><code>Shape of mask torch.Size([1, 1, 640, 640])
+Mapping Resized: (728, 720)</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>display_cv2(segmented)</code></pre></div>
+<p><img src="/blog/img/deeplab/inference_6_0.png" alt="png" loading="lazy" decoding="async"></p>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>blurred = segmenter.segement(img,operation_type=<span class="hljs-string">&quot;blur&quot;</span>)</code></pre></div>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="code-copy">Copy</button></div><pre><code>Shape of mask torch.Size([1, 1, 640, 640])</code></pre></div>
+<div class="code"><div class="code-bar"><span>python</span><button type="button" class="code-copy">Copy</button></div><pre><code>display_cv2(blurred)</code></pre></div>
+<p><img src="/blog/img/deeplab/inference_8_0.png" alt="png" loading="lazy" decoding="async"></p>
+<p>References:</p>
+<ul>
+<li><a href="https://medium.com/swlh/review-deeplabv3-semantic-segmentation-52c00ddbf28d" target="_blank" rel="noreferrer noopener">https://medium.com/swlh/review-deeplabv3-semantic-segmentation-52c00ddbf28d</a></li>
+<li><a href="https://towardsdatascience.com/review-deeplabv3-atrous-convolution-semantic-segmentation-6d818bfd1d74" target="_blank" rel="noreferrer noopener">https://towardsdatascience.com/review-deeplabv3-atrous-convolution-semantic-segmentation-6d818bfd1d74</a></li>
+<li><a href="https://www.kaggle.com/code/balraj98/deeplabv3-resnet101-for-segmentation-pytorch" target="_blank" rel="noreferrer noopener">https://www.kaggle.com/code/balraj98/deeplabv3-resnet101-for-segmentation-pytorch</a></li>
+</ul>
+<p>Major Credit for Atrous convolution:</p>
+<ul>
+<li><a href="https://towardsdatascience.com/a-primer-on-atrous-convolutions-and-depth-wise-separable-convolutions-443b106919f5#:~:text=Put%20simply%2C%20atrous%20convolution%20is,dilated%20convolution%20layers%20are%20sparse" target="_blank" rel="noreferrer noopener">https://towardsdatascience.com/a-primer-on-atrous-convolutions-and-depth-wise-separable-convolutions-443b106919f5#:~:text=Put simply%2C atrous convolution is,dilated convolution layers are sparse</a>.</li>
+</ul>
+
+</div>
+</div>
+</article>
+<nav class="pager" aria-label="More writing">
+<a class="pager-cell is-prev" href="/blog/quantization/"><span class="mono">Older</span><span class="pager-title display">Quantization in PyTorch: Optimizing Architectures for Enhanced Performance</span></a>
+<a class="pager-cell is-next" href="/blog/llama/"><span class="mono">Newer</span><span class="pager-title display">The Secret Sauce of LLaMA🦙 : A Deep Dive!</span></a>
+</nav>
+</main>
+<footer class="foot mono">
+<span>© 2026 Rajan Ghimire</span>
+<a href="/">Home</a>
+<a href="/blog/">All writing</a>
+<a href="mailto:rajan@rajanghimire.com">rajan@rajanghimire.com</a>
+<a href="#top">Back to top <svg class="arrow" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
+</footer>
+<script>
+document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest(".code-copy")
+    if (!button || !navigator.clipboard) return
+    var code = button.closest(".code").querySelector("code")
+    navigator.clipboard.writeText(code.innerText).then(function () {
+        button.textContent = "Copied"
+        setTimeout(function () { button.textContent = "Copy" }, 1400)
+    })
+})
+</script>
+</body>
+</html>

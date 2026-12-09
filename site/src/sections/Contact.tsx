@@ -1,62 +1,53 @@
-import { Suspense, lazy } from "react"
-import { Arrow, Reveal } from "../components/common"
-import { useIsCompact } from "../effects/useVisible"
+import { Arrow, Reveal, Rise, useFit, useLocalTime } from "../components/common"
 import { contact, meta } from "../data"
 
-// three.js is by far the largest dependency on the page and it is only ever
-// needed here, so it is split out and fetched when this section renders.
-const ParticleSphere = lazy(() => import("../effects/ParticleSphere"))
-
 export default function Contact() {
-    // The WebGL sphere is the heaviest thing on the page — phones get the
-    // typography without it.
-    const compact = useIsCompact()
+    const time = useLocalTime(meta.timezone)
+    const external = (href: string) => href.startsWith("http")
+    // The lead is set as wide as the sheet: its longest line spans the measure.
+    const lines = contact.lead.split("\n")
+    const { ref, size } = useFit<HTMLHeadingElement>(lines, { max: 260 })
 
     return (
-        <section className="section contact" id="contact">
-            {!compact ? (
-                <div className="contact-sphere" aria-hidden="true">
-                    <Suspense fallback={null}>
-                        <ParticleSphere
-                            particlesCount={5200}
-                            particleSize={0.013}
-                            radius={1.4}
-                            cursorRadius={200}
-                            cursorStrength={7}
-                        />
-                    </Suspense>
-                </div>
-            ) : null}
-
+        // The last sheet is white and stays white: `end` tells the canvas not
+        // to ramp back to black at the foot of the page.
+        <section className="section contact" id="contact" data-scene="contact" data-paper="end">
             <div className="shell">
-                <Reveal as="p" className="mono" style={{ color: "var(--fg-3)", textAlign: "center" }}>
-                    05 / Contact
+                <Reveal className="head-index mono">
+                    <b>06</b>
+                    Contact
                 </Reveal>
 
-                <Reveal as="h2" className="contact-lead" delay={60}>
-                    {contact.lead}
-                </Reveal>
+                <h2 className="contact-lead display" ref={ref} style={{ fontSize: size || undefined }}>
+                    {lines.map((line, i) => (
+                        <Rise key={line} text={line} delay={i * 160} step={30} />
+                    ))}
+                </h2>
 
+                <div className="contact-body">
+                    <div className="contact-main">
                 <Reveal as="p" className="contact-intro" delay={120}>
                     {contact.intro}
                 </Reveal>
 
-                <Reveal delay={180}>
-                    <a className="contact-mail" href={`mailto:${meta.email}`}>
+                <Reveal delay={160}>
+                    <a className="contact-mail display" href={`mailto:${meta.email}`}>
                         {meta.email}
+                        <Arrow size={22} />
                     </a>
                 </Reveal>
 
-                <div className="contact-grid">
+                <ul className="contact-links">
                     {contact.links.map((link, i) => (
-                        <Reveal key={link.label} delay={i * 60}>
+                        <Reveal as="li" key={link.label} delay={i * 60}>
                             <a
                                 className="contact-cell"
                                 href={link.href}
-                                target={link.href.startsWith("http") ? "_blank" : undefined}
-                                rel={link.href.startsWith("http") ? "noreferrer noopener" : undefined}
+                                target={external(link.href) ? "_blank" : undefined}
+                                rel={external(link.href) ? "noreferrer noopener" : undefined}
+                                download={link.href.endsWith(".pdf") ? true : undefined}
                             >
-                                <span className="contact-label mono">{link.label}</span>
+                                <span className="mono">{link.label}</span>
                                 <span className="contact-value">
                                     {link.value}
                                     <Arrow />
@@ -64,6 +55,26 @@ export default function Contact() {
                             </a>
                         </Reveal>
                     ))}
+                </ul>
+
+                <footer className="footer mono">
+                    <span>
+                        © {new Date().getFullYear()} {meta.name}
+                    </span>
+                    <span>
+                        {meta.locationShort} — {time}
+                    </span>
+                    <span>Printed at one bit per pixel</span>
+                    <a className="to-top" href="#top">
+                        Back to top
+                        <Arrow />
+                    </a>
+                </footer>
+                    </div>
+
+                    {/* Empty on purpose — the canvas fits the portrait to this
+                        box. It runs off the foot of the page like a poster. */}
+                    <div className="contact-slot" data-slot aria-hidden="true" />
                 </div>
             </div>
         </section>

@@ -23,7 +23,9 @@
     <meta property="og:type" content="profile" />
     <meta property="og:url" content="https://rajanghimire.com/" />
     <meta property="og:site_name" content="Rajan Ghimire" />
-    <meta property="og:image" content="https://rajanghimire.com/img/hero.png" />
+    <meta property="og:image" content="https://rajanghimire.com/img/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta
       property="og:description"
       content="ML Engineer building AI-powered software — LLM agents, NLP and vision pipelines, and intelligent automation. Based in Toronto."
@@ -35,7 +37,7 @@
       name="twitter:description"
       content="ML Engineer building AI-powered software — LLM agents, NLP and vision pipelines, and intelligent automation. Toronto, Ontario."
     />
-    <meta name="twitter:image" content="https://rajanghimire.com/img/hero.png" />
+    <meta name="twitter:image" content="https://rajanghimire.com/img/og.png" />
 
     <link rel="icon" href="/img/hero.png" type="image/png" />
     <link rel="apple-touch-icon" href="/img/hero.png" />
@@ -43,20 +45,48 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:wght@300;400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
 
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Person",
-        "name": "Rajan Ghimire",
-        "jobTitle": "Machine Learning Engineer",
-        "url": "https://rajanghimire.com/",
-        "email": "mailto:rajan@rajanghimire.com",
-        "address": { "@type": "PostalAddress", "addressLocality": "Toronto", "addressRegion": "ON", "addressCountry": "CA" },
-        "sameAs": ["https://github.com/R4j4n", "https://linkedin.com/in/r4j4n/"]
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://rajanghimire.com/#website",
+            "url": "https://rajanghimire.com/",
+            "name": "Rajan Ghimire",
+            "alternateName": ["rajanghimire", "rajanghimire.com"],
+            "inLanguage": "en",
+            "publisher": { "@id": "https://rajanghimire.com/#person" }
+          },
+          {
+            "@type": "ProfilePage",
+            "@id": "https://rajanghimire.com/#profile",
+            "url": "https://rajanghimire.com/",
+            "name": "Rajan Ghimire — ML Engineer & AI Systems Builder",
+            "isPartOf": { "@id": "https://rajanghimire.com/#website" },
+            "mainEntity": { "@id": "https://rajanghimire.com/#person" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://rajanghimire.com/#person",
+            "name": "Rajan Ghimire",
+            "givenName": "Rajan",
+            "familyName": "Ghimire",
+            "alternateName": ["Rajan", "rajanghimire", "R4j4n"],
+            "jobTitle": "Machine Learning Engineer",
+            "description": "ML Engineer building AI-powered software — LLM agents, NLP and computer vision models, and the pipelines that carry them into production.",
+            "url": "https://rajanghimire.com/",
+            "image": "https://rajanghimire.com/img/og.png",
+            "email": "mailto:rajan@rajanghimire.com",
+            "address": { "@type": "PostalAddress", "addressLocality": "Toronto", "addressRegion": "ON", "addressCountry": "CA" },
+            "knowsAbout": ["Machine Learning", "Large Language Models", "Natural Language Processing", "Computer Vision", "PyTorch", "MLOps"],
+            "sameAs": ["https://github.com/R4j4n", "https://linkedin.com/in/r4j4n/"]
+          }
+        ]
       }
     </script>
 
@@ -70,15 +100,16 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- The build pre-renders the app into #root (scripts/prerender.mjs), so
+         without scripts the page is all there — only held back by the entrance
+         animations, which wait on JavaScript. This lets it through. -->
     <noscript>
-      <div style="padding:12vh 6vw;font-family:system-ui,sans-serif;color:#fff;background:#000">
-        <h1>Rajan Ghimire — ML Engineer &amp; AI Systems Builder</h1>
-        <p>
-          I build AI-powered software — LLM agents, NLP and vision models, and machine learning pipelines.
-          Toronto, Ontario. <a style="color:#fff" href="mailto:rajan@rajanghimire.com">rajan@rajanghimire.com</a>
-          · <a style="color:#fff" href="/Resume_2026.pdf">Résumé</a>
-        </p>
-      </div>
+      <style>
+        .reveal, .hero-top, .hero-bottom, .hero-foot { opacity: 1 !important; transform: none !important; }
+        .rise-ch { transform: none !important; }
+        .hero-name { visibility: visible !important; }
+        .halftone, .panel { display: none !important; }
+      </style>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

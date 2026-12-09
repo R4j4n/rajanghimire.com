@@ -10,8 +10,6 @@ export const meta = {
     lastName: "GHIMIRE",
     title: "ML Engineer & AI Systems Builder",
     email: "rajan@rajanghimire.com",
-    phone: "+1 (437) 438 3992",
-    phoneHref: "tel:+14374383992",
     github: "https://github.com/R4j4n",
     githubLabel: "github.com/R4j4n",
     linkedin: "https://linkedin.com/in/r4j4n/",
@@ -27,7 +25,8 @@ export const nav = [
     { id: "stack", label: "Stack", index: "02" },
     { id: "projects", label: "Projects", index: "03" },
     { id: "research", label: "Research", index: "04" },
-    { id: "contact", label: "Contact", index: "05" },
+    { id: "writing", label: "Writing", index: "05" },
+    { id: "contact", label: "Contact", index: "06" },
 ]
 
 export const hero = {
@@ -56,7 +55,7 @@ export const about = {
         "Half of my work is research-shaped. Fine-tuning transformers, quantizing segmentation models, teaching an LLM to write its own SQL, annotating a corpus by hand because nobody else was going to.",
         "The other half is production software: FastAPI services, agent orchestration, scheduled data pipelines and the web control panels people drive them from. An AI phone agent that answers on the first ring is only interesting once it holds up against live booking data at two in the afternoon.",
     ],
-    globeWord: "machine learning · nlp · llm agents · systems · ",
+    figure: "Fig. 01 — The author, quantized to one bit per pixel. Every grey in this portrait is a dot.",
 }
 
 export type ExperienceItem = {
@@ -291,8 +290,8 @@ export const contact = {
         "Whether it's an ML role, AI consulting, or an interesting technical problem — I'm always open to a conversation.",
     links: [
         { label: "Email", value: meta.email, href: `mailto:${meta.email}` },
-        { label: "Phone", value: meta.phone, href: meta.phoneHref },
         { label: "GitHub", value: meta.githubLabel, href: meta.github },
         { label: "LinkedIn", value: meta.linkedinLabel, href: meta.linkedin },
+        { label: "Résumé", value: "Resume_2026.pdf", href: meta.resume },
     ],
 }

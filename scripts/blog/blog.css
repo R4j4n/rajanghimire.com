@@ -1,0 +1,851 @@
+/* ============================================================
+   Rajan Ghimire — writing.
+
+   The reading pages. Same voice as the main site — black sheet,
+   white ink, Archivo wide for titles, JetBrains Mono for every
+   label — but built for long technical posts: a ~70ch measure,
+   code and tables that scroll inside their own box, and figures
+   on a white ground because most of the diagrams were drawn on
+   one. Static HTML; there is no canvas and no blending here, so
+   colours mean what they say.
+   ============================================================ */
+
+:root {
+    --fg: #ffffff;
+    --fg-1: rgba(255, 255, 255, 0.86);
+    --fg-2: rgba(255, 255, 255, 0.66);
+    --fg-3: rgba(255, 255, 255, 0.46);
+    --line: rgba(255, 255, 255, 0.28);
+
+    --sans: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+    --gutter: clamp(18px, 3.2vw, 56px);
+    --maxw: 1760px;
+    --top-h: 64px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    background: #000;
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--top-h) + 20px);
+    -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    * {
+        transition-duration: 0.001ms !important;
+    }
+}
+
+body {
+    margin: 0;
+    background: #000;
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 18px;
+    line-height: 1.68;
+    /* No faux bold; a slanted Archivo for the odd <em> is fine. */
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+::selection {
+    background: #fff;
+    color: #000;
+}
+
+:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+.mono {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.display {
+    font-weight: 800;
+    font-stretch: 125%;
+    line-height: 0.9;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+}
+
+.arrow {
+    flex: none;
+    transition: transform 0.4s var(--ease);
+}
+
+a:hover .arrow {
+    transform: translate(3px, -3px);
+}
+
+/* ── Top bar ──────────────────────────────────────────────── */
+
+.top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    height: var(--top-h);
+    padding-inline: var(--gutter);
+    background: #000;
+    border-bottom: 1px solid var(--line);
+}
+
+.top-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.top-mark i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #fff;
+}
+
+.top-links {
+    display: flex;
+    gap: clamp(16px, 2.4vw, 38px);
+}
+
+.top-links a {
+    position: relative;
+    padding-block: 8px;
+}
+
+.top-links a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 2px;
+    height: 1.5px;
+    background: #fff;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s var(--ease);
+}
+
+.top-links a:hover::after,
+.top-links a[aria-current]::after {
+    transform: scaleX(1);
+}
+
+/* ── Frame ────────────────────────────────────────────────── */
+
+.wrap {
+    width: 100%;
+    max-width: var(--maxw);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+}
+
+.masthead {
+    padding-top: clamp(52px, 11vh, 130px);
+}
+
+.index {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    margin: 0;
+}
+
+.index b {
+    padding: 3px 7px;
+    background: #fff;
+    color: #000;
+    font-weight: 500;
+}
+
+.index a {
+    border-bottom: 1.5px solid #fff;
+}
+
+.index time,
+.index span {
+    color: var(--fg-2);
+}
+
+.masthead-title {
+    margin: 22px 0 0;
+    font-size: clamp(64px, 17vw, 330px);
+    font-weight: 900;
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+}
+
+.post-title {
+    max-width: 17em;
+    margin: 24px 0 0;
+    font-size: clamp(32px, 6.1vw, 108px);
+    font-weight: 900;
+    line-height: 0.88;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+}
+
+.lead {
+    max-width: 46ch;
+    margin: clamp(22px, 4vh, 40px) 0 0;
+    font-size: clamp(19px, 1.7vw, 26px);
+    font-weight: 500;
+    line-height: 1.32;
+    letter-spacing: -0.01em;
+    color: var(--fg-1);
+    text-wrap: pretty;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 26px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chips li {
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    font-size: 10px;
+}
+
+/* A halftone rule: six rows of dots on a staggered 14px screen, running
+   out of ink toward the bottom. One element, no images. */
+.dots {
+    height: 84px;
+    margin-block: clamp(36px, 7vh, 80px) clamp(30px, 6vh, 70px);
+    background:
+        radial-gradient(circle, #fff 6.2px, transparent 6.9px) 0 0 / 14px 14px repeat-x,
+        radial-gradient(circle, #fff 5.1px, transparent 5.8px) 7px 14px / 14px 14px repeat-x,
+        radial-gradient(circle, #fff 4px, transparent 4.7px) 0 28px / 14px 14px repeat-x,
+        radial-gradient(circle, #fff 3px, transparent 3.7px) 7px 42px / 14px 14px repeat-x,
+        radial-gradient(circle, #fff 2.1px, transparent 2.8px) 0 56px / 14px 14px repeat-x,
+        radial-gradient(circle, #fff 1.2px, transparent 1.9px) 7px 70px / 14px 14px repeat-x;
+}
+
+/* ── Index rows ───────────────────────────────────────────── */
+
+.rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1.5px solid #fff;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1.15fr) minmax(0, 0.85fr) 22px;
+    gap: 16px clamp(24px, 4vw, 72px);
+    align-items: start;
+    padding: clamp(24px, 3.2vw, 48px) clamp(8px, 1vw, 16px);
+    border-bottom: 1.5px solid #fff;
+    transition:
+        background-color 0.25s,
+        color 0.25s,
+        padding 0.5s var(--ease);
+}
+
+.row:hover {
+    --fg-2: rgba(0, 0, 0, 0.68);
+    background: #fff;
+    color: #000;
+    padding-left: clamp(16px, 2vw, 32px);
+}
+
+.row-num {
+    padding-top: 0.5em;
+}
+
+.row-main,
+.row-copy {
+    display: grid;
+    gap: 16px;
+}
+
+.row-title {
+    font-size: clamp(24px, 3.2vw, 56px);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+}
+
+.row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    color: var(--fg-2);
+}
+
+.row-desc {
+    font-size: clamp(17px, 1.4vw, 21px);
+    font-weight: 500;
+    line-height: 1.35;
+    text-wrap: pretty;
+}
+
+.row-tags {
+    color: var(--fg-2);
+    line-height: 1.7;
+}
+
+.row-go {
+    padding-top: 0.45em;
+}
+
+/* ── Post ─────────────────────────────────────────────────── */
+
+.post {
+    --toc: 260px;
+    --gap: clamp(32px, 5vw, 96px);
+    /* The width of the reading column, worked out rather than measured.
+       Display math is sized to it (below). A container query would be the
+       obvious tool, but containment also cuts KaTeX's equation counters off
+       from their reset on <body>, and every equation becomes "(1)". */
+    --col: min(880px, min(100vw, var(--maxw)) - 2 * var(--gutter) - var(--toc) - var(--gap));
+    display: grid;
+    grid-template-columns: minmax(0, var(--toc)) minmax(0, 880px);
+    gap: var(--gap);
+    align-items: start;
+}
+
+.toc {
+    position: sticky;
+    top: calc(var(--top-h) + 28px);
+    max-height: calc(100vh - var(--top-h) - 56px);
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.toc p {
+    margin: 0 0 12px;
+    padding-bottom: 10px;
+    border-bottom: 1.5px solid #fff;
+}
+
+.toc ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.toc li {
+    border-bottom: 1px solid var(--line);
+}
+
+.toc a {
+    display: block;
+    padding: 9px 0;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--fg-2);
+    transition:
+        color 0.2s,
+        padding 0.4s var(--ease);
+}
+
+.toc .sub a {
+    padding-left: 14px;
+    font-weight: 400;
+}
+
+.toc a:hover {
+    color: #fff;
+    padding-left: 8px;
+}
+
+.toc .sub a:hover {
+    padding-left: 22px;
+}
+
+.toc .katex {
+    font-size: 1em;
+}
+
+/* Text keeps to a reading measure; code, figures and tables may use the
+   full column. */
+.prose {
+    min-width: 0;
+    color: var(--fg-1);
+}
+
+.prose > * {
+    max-width: 70ch;
+}
+
+.prose > .code,
+.prose > figure,
+.prose > .table-wrap,
+.prose > h1,
+.prose > h2 {
+    max-width: none;
+}
+
+.prose > :first-child {
+    margin-top: 0;
+}
+
+.prose p {
+    margin: 1.1em 0;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+}
+
+.prose h1,
+.prose h2 {
+    margin: 2.6em 0 0.9em;
+    padding-top: 0.8em;
+    border-top: 1.5px solid #fff;
+    font-size: clamp(25px, 2.5vw, 38px);
+    font-weight: 800;
+    font-stretch: 116%;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: #fff;
+    text-wrap: balance;
+}
+
+.prose h3 {
+    margin: 2.2em 0 0.7em;
+    font-size: clamp(20px, 1.7vw, 26px);
+    font-weight: 700;
+    font-stretch: 110%;
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    color: #fff;
+}
+
+.prose h4,
+.prose h5,
+.prose h6 {
+    margin: 2em 0 0.6em;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #fff;
+}
+
+.prose strong {
+    font-weight: 700;
+    color: #fff;
+}
+
+.prose a {
+    color: #fff;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.18em;
+    overflow-wrap: anywhere;
+    transition:
+        background-color 0.2s,
+        color 0.2s;
+}
+
+.prose a:hover {
+    background: #fff;
+    color: #000;
+}
+
+.prose ul,
+.prose ol {
+    margin: 1.1em 0;
+    padding-left: 1.4em;
+}
+
+.prose li {
+    margin: 0.4em 0;
+}
+
+.prose li::marker {
+    color: var(--fg-2);
+}
+
+.prose blockquote {
+    margin: 1.6em 0;
+    padding: 0.2em 0 0.2em 1.2em;
+    border-left: 1.5px solid #fff;
+    color: var(--fg-2);
+}
+
+.prose hr {
+    margin: 2.6em 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+}
+
+/* Most diagrams are drawn on white, some on nothing at all. */
+.prose img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 1.8em 0;
+    background: #fff;
+    /* Alt text, if a hot-linked image has gone away. */
+    color: #000;
+    font-size: 14px;
+}
+
+/* An image inside a paragraph may run past the measure to the edge of the
+   column; the words around it stay put. */
+.prose p > img {
+    max-width: min(var(--col), 100vw - 2 * var(--gutter));
+}
+
+.prose figure {
+    margin: 2.2em 0;
+}
+
+.prose figure img {
+    margin: 0;
+}
+
+.prose figcaption {
+    margin-top: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-2);
+}
+
+.prose figcaption em {
+    font-style: normal;
+}
+
+.table-wrap {
+    margin: 1.8em 0;
+    overflow-x: auto;
+}
+
+.prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 16px;
+    line-height: 1.45;
+}
+
+.prose th,
+.prose td {
+    padding: 11px 16px 11px 0;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+}
+
+.prose th {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #fff;
+    border-bottom: 1.5px solid #fff;
+}
+
+/* ── Code ─────────────────────────────────────────────────── */
+
+.prose :not(pre) > code {
+    padding: 0.12em 0.36em;
+    border: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 0.84em;
+    overflow-wrap: anywhere;
+}
+
+.code {
+    margin: 1.8em 0;
+    border: 1px solid var(--line);
+}
+
+.code-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0 0 14px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+}
+
+.code-copy {
+    height: 30px;
+    padding-inline: 12px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    background: none;
+    color: var(--fg-2);
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+    transition:
+        background-color 0.2s,
+        color 0.2s;
+}
+
+.code-copy:hover {
+    background: #fff;
+    color: #000;
+}
+
+.code pre {
+    margin: 0;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.62;
+    tab-size: 4;
+    color: var(--fg-1);
+}
+
+.code code {
+    font: inherit;
+}
+
+/* One ink, three weights of it: structure is bright, values are mid,
+   commentary recedes. */
+.hljs-keyword,
+.hljs-built_in,
+.hljs-literal,
+.hljs-meta,
+.hljs-selector-tag {
+    color: #fff;
+    font-weight: 500;
+}
+
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.function_,
+.hljs-section {
+    color: #fff;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--fg-3);
+    text-underline-offset: 3px;
+}
+
+.hljs-string,
+.hljs-number,
+.hljs-symbol,
+.hljs-regexp,
+.hljs-subst {
+    color: var(--fg-2);
+}
+
+.hljs-comment,
+.hljs-quote,
+.hljs-doctag {
+    color: var(--fg-3);
+}
+
+/* ── Math ─────────────────────────────────────────────────── */
+
+.prose .katex {
+    font-size: 1.06em;
+    color: #fff;
+}
+
+/* Display math is set flush left on an indent, like everything else here,
+   and is allowed the whole column — the long shape equations need it — before
+   it starts to scroll. */
+.prose .katex-display {
+    width: var(--col);
+    max-width: 100vw;
+    margin: 1.3em 0;
+    padding-block: 0.3em;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+}
+
+.prose .katex-display > .katex {
+    padding-left: 1.6em;
+    text-align: left;
+}
+
+.prose li .katex-display,
+.prose blockquote .katex-display {
+    width: auto;
+}
+
+/* ── Pager and footer ─────────────────────────────────────── */
+
+.pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: clamp(70px, 12vh, 150px);
+    border-top: 1.5px solid #fff;
+}
+
+.pager-cell {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    padding: clamp(20px, 2.6vw, 40px) clamp(8px, 1vw, 16px) clamp(26px, 3vw, 48px);
+    transition:
+        background-color 0.25s,
+        color 0.25s;
+}
+
+.pager-cell.is-next {
+    border-left: 1px solid var(--line);
+    padding-left: clamp(16px, 2.4vw, 40px);
+}
+
+a.pager-cell:hover {
+    background: #fff;
+    color: #000;
+}
+
+.pager-title {
+    font-size: clamp(20px, 2.4vw, 40px);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+}
+
+.foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 28px;
+    max-width: var(--maxw);
+    margin: clamp(60px, 10vh, 120px) auto 0;
+    padding: 20px var(--gutter) 30px;
+    border-top: 1.5px solid #fff;
+}
+
+.wrap:has(.pager) + .foot {
+    margin-top: 0;
+}
+
+.foot a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.foot a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* ── Compact ──────────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+    .post {
+        --col: min(880px, 100vw - 2 * var(--gutter));
+        grid-template-columns: minmax(0, 880px);
+    }
+
+    .toc {
+        display: none;
+    }
+}
+
+@media (max-width: 860px) {
+    :root {
+        --top-h: 56px;
+    }
+
+    body {
+        font-size: 17px;
+        line-height: 1.62;
+    }
+
+    .top-links a:nth-child(2) {
+        display: none;
+    }
+
+    .dots {
+        height: 70px;
+    }
+
+    .row {
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 14px 10px;
+    }
+
+    .row-copy {
+        grid-column: 2;
+    }
+
+    .row-go {
+        display: none;
+    }
+
+    .code {
+        margin-inline: calc(-1 * var(--gutter));
+        border-inline: 0;
+    }
+
+    .code pre {
+        padding-inline: var(--gutter);
+        font-size: 12.5px;
+    }
+
+    .code-bar {
+        padding-left: var(--gutter);
+    }
+
+    .prose table {
+        font-size: 15px;
+    }
+
+    .pager {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pager-cell.is-next {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        padding-left: clamp(8px, 1vw, 16px);
+    }
+
+    .pager-cell.is-empty {
+        display: none;
+    }
+}
