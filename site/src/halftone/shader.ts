@@ -23,9 +23,7 @@
  * where they run, how far along they have been drawn — never their opacity:
  *
  *   · uDraw    each rule is stroked in along its arc, like a pen plotter;
- *   · uRelief  how far the form bends the rules, flat to embossed;
- *   · pointer  parts the rules like strings and sends a wobble down them;
- *   · clicks   travel outward as a displacement wave.
+ *   · uRelief  how far the form bends the rules, flat to embossed.
  */
 
 export const VERT = /* glsl */ `
@@ -56,23 +54,17 @@ uniform float uTime;
 uniform float uLinePhase;
 uniform vec2 uBands[6];     // white paper: top, bottom — px from the top
 uniform float uRamp;        // height of a paper edge, px
-uniform vec3 uPointer;      // x, y, strength
-uniform float uPointerR;
-uniform vec4 uRipples[3];   // x, y, age (s), amplitude
 uniform sampler2D uForm;    // R: wide dome of the silhouette, G: soft tone, B: soft silhouette
 uniform float uDraw;        // 0..1 — how much of the engraving has been stroked in
 uniform float uRelief;      // 0..1 — how far the form bends the rules
 uniform float uLineTurn;    // whole turns of the line phase, so a rule keeps its number
-uniform float uTouch;       // 0..1 — is there a pointer to part the rules
 uniform float uFoot;        // 0..1 — vignette the rules toward the foot of the figure
 
 // Left behind by cover() for the line screen, which composes its own tone
-// from the parts: paper, figure on black, figure on white, disturbance.
+// from the parts: paper, figure on black, figure on white.
 float gPaper;
 float gLum;
 float gInk;
-float gPush;
-float gRing;
 
 float hash(float n) {
     return fract(sin(n * 12.9898 + 4.1414) * 43758.5453);
@@ -112,25 +104,11 @@ float cover(vec2 q) {
     float lum = pow(t.r, uGamma) * breathe * fade;
     float ink = t.g * fade;
 
-    // Pointer and clicks push the paper toward its opposite.
-    float e = uPointer.z * (1.0 - smoothstep(0.0, 1.0, length(q - uPointer.xy) / uPointerR));
-    float rings = 0.0;
-    for (int i = 0; i < 3; i++) {
-        vec4 r = uRipples[i];
-        float front = r.z * 620.0 * uDpr;
-        float width = (26.0 + r.z * 70.0) * uDpr;
-        float ring = (length(q - r.xy) - front) / width;
-        rings += r.w * exp(-ring * ring) * exp(-r.z * 1.7);
-    }
-    e += rings;
-
     gPaper = pa;
     gLum = lum;
     gInk = ink;
-    gPush = e;
-    gRing = rings;
 
-    return settle(mix(lum, 1.0 - ink, pa) + e * (1.0 - 2.0 * pa));
+    return settle(mix(lum, 1.0 - ink, pa));
 }
 
 void main() {
@@ -167,18 +145,12 @@ void main() {
     }
 
     if (uMode.y > 0.001) {
-        // Paper, figure and disturbance at this pixel; the tone is put
-        // together below, once it is known how much of this rule is drawn.
+        // Paper and figure at this pixel; the tone is put together below,
+        // once it is known how much of this rule is drawn.
         cover(p);
 
         float pitch = uCell * 2.0;
-
-        // Strings. The pointer parts the rules: the field is read from a
-        // point pulled toward it, so the rules bow away on both sides.
-        vec2 toPointer = p - uPointer.xy;
-        float reach = length(toPointer) / (uPointerR * 0.72);
-        float part = uTouch * exp(-reach * reach);
-        vec2 q = p - toPointer * part * 0.42;
+        vec2 q = p;
 
         // Concentric rules struck from a point well below the figure, and
         // counted from the figure's own middle so a change of pitch opens
@@ -204,15 +176,6 @@ void main() {
 
         // Idle: a slow swell running along the rules.
         phi += 0.07 * sin(bearing * 52.0 + radius / pitch * 0.55 - uTime * 0.75);
-
-        // Plucked: a wobble that runs out along the rule from the pointer and
-        // dies with distance and with the pointer's speed.
-        float across = toPointer.y / (pitch * 3.2);
-        float along = abs(toPointer.x) / uDpr;
-        phi += uPointer.z * 0.6 * exp(-across * across) * exp(-along / 260.0) * sin(along * 0.05 - uTime * 13.0);
-
-        // Clicks travel through the rules as a displacement, not a fade.
-        phi += gRing * 1.15;
 
         float n = floor(phi);
         float vl = abs(phi - n - 0.5) * 2.0;
@@ -243,7 +206,7 @@ void main() {
 
         float lum = min(gLum * weight, 0.9);
         float ink = min(gInk * 1.25 * weight, 0.9);
-        float cp = settle(mix(lum, 1.0 - ink, gPaper) + gPush * (1.0 - 2.0 * gPaper));
+        float cp = settle(mix(lum, 1.0 - ink, gPaper));
 
         // A rule's edge is shallower than a dot's, so the cut is steepened to
         // keep it one pixel wide.

@@ -72,7 +72,7 @@ export default function Contact() {
                 </footer>
                     </div>
 
-                    {/* Empty on purpose — the canvas fits the portrait to this
+                    {/* Empty on purpose — the canvas fits the engraving to this
                         box. It runs off the foot of the page like a poster. */}
                     <div className="contact-slot" data-slot aria-hidden="true" />
                 </div>

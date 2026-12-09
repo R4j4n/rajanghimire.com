@@ -14,10 +14,8 @@ import { screen } from "./store"
  */
 
 const MAX_BANDS = 6
-const MAX_RIPPLES = 3
-const INTRO_SECONDS = 2.1
-/** How many times coarser than normal the screen starts out. */
-const INTRO_COARSE = 13
+/** Seconds the plotter takes to stroke a portrait in once it is on screen. */
+const DRAW_SECONDS = 2.6
 
 type Pose = {
     mode: [number, number, number]
@@ -40,8 +38,6 @@ type Pose = {
 
 type Options = {
     reducedMotion: boolean
-    /** Called once the portrait has resolved far enough to bring the type in. */
-    onReady: () => void
 }
 
 /** Seconds the plotter takes when the visitor asks for the line screen. */
@@ -143,7 +139,7 @@ function buildForm(image: HTMLImageElement) {
  * Starts the engine on `canvas`. Returns a stop function, or null when WebGL
  * is not available — the page is legible without the canvas, just black.
  */
-export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onReady }: Options) {
+export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion }: Options) {
     const gl = canvas.getContext("webgl", {
         alpha: false,
         antialias: false,
@@ -190,14 +186,10 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
         linePhase: u("uLinePhase"),
         bands: u("uBands"),
         ramp: u("uRamp"),
-        pointer: u("uPointer"),
-        pointerR: u("uPointerR"),
-        ripples: u("uRipples"),
         form: u("uForm"),
         draw: u("uDraw"),
         relief: u("uRelief"),
         lineTurn: u("uLineTurn"),
-        touch: u("uTouch"),
         foot: u("uFoot"),
     }
 
@@ -225,13 +217,8 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
     gl.activeTexture(gl.TEXTURE0)
 
     let stopped = false
-    let introStart = -1
-    let readySent = false
-    const ready = () => {
-        if (readySent) return
-        readySent = true
-        onReady()
-    }
+    // No figure until there is a tone map to print it from.
+    let loaded = false
 
     const image = new Image()
     image.decoding = "async"
@@ -258,63 +245,28 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
             )
             gl.activeTexture(gl.TEXTURE0)
         }
-        introStart = performance.now()
-        if (reducedMotion) ready()
+        loaded = true
     }
-    // No portrait is not a reason to hold the page back.
-    image.onerror = ready
     image.src = toneUrl
 
     // ── Page state, re-queried only when the DOM could have changed ───────
-    let scenes: { name: string; el: HTMLElement; slot: HTMLElement | null; stage: HTMLElement | null }[] = []
+    type Scene = { name: string; el: HTMLElement; slot: HTMLElement | null }
+    let scenes: Scene[] = []
     let papers: HTMLElement[] = []
+    // How far each portrait has been stroked in, 0..1. Kept by slot rather
+    // than on the scene so it survives the page being re-read.
+    const inked = new WeakMap<HTMLElement, { t: number; running: boolean }>()
     const collect = () => {
         scenes = Array.from(document.querySelectorAll<HTMLElement>("[data-scene]")).map((el) => ({
             name: el.dataset.scene ?? "",
             el,
             slot: el.querySelector<HTMLElement>("[data-slot]"),
-            // A scene may mark a tall element as the stretch of scroll over
-            // which its engraving is drawn in and then embossed.
-            stage: el.querySelector<HTMLElement>("[data-draw]"),
         }))
         papers = Array.from(document.querySelectorAll<HTMLElement>("[data-paper]")).slice(0, MAX_BANDS)
     }
     collect()
 
     const compactQuery = window.matchMedia("(max-width: 860px)")
-
-    // ── Pointer ───────────────────────────────────────────────────────────
-    const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, energy: 0, seen: false, lastT: 0, touch: 0 }
-    const ripples = Array.from({ length: MAX_RIPPLES }, () => ({ x: 0, y: 0, born: -1e9, amp: 0 }))
-    let nextRipple = 0
-
-    const onMove = (event: PointerEvent) => {
-        const now = performance.now()
-        if (pointer.seen) {
-            const dt = Math.max(8, now - pointer.lastT)
-            const speed = Math.hypot(event.clientX - pointer.tx, event.clientY - pointer.ty) / dt // px per ms
-            // Moving paints, resting clears: the charge comes from speed.
-            pointer.energy = Math.min(1, pointer.energy + speed * 0.07)
-        } else {
-            pointer.x = event.clientX
-            pointer.y = event.clientY
-            pointer.seen = true
-        }
-        pointer.tx = event.clientX
-        pointer.ty = event.clientY
-        pointer.lastT = now
-    }
-    const onDown = (event: PointerEvent) => {
-        if (reducedMotion) return
-        const ripple = ripples[nextRipple]
-        nextRipple = (nextRipple + 1) % MAX_RIPPLES
-        ripple.x = event.clientX
-        ripple.y = event.clientY
-        ripple.born = performance.now()
-        ripple.amp = 0.85
-    }
-    window.addEventListener("pointermove", onMove, { passive: true })
-    window.addEventListener("pointerdown", onDown, { passive: true })
 
     // ── Frame loop ────────────────────────────────────────────────────────
     let pose: Pose | null = null
@@ -340,7 +292,6 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
     let density = screen.get().density
 
     const bands = new Float32Array(MAX_BANDS * 2)
-    const rippleData = new Float32Array(MAX_RIPPLES * 4)
 
     const frame = (now: number) => {
         raf = requestAnimationFrame(frame)
@@ -386,10 +337,8 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
         let angle = 0
         let gamma = 0
         let gain = 0
-        // Only a scene with a draw stage holds the engraving back; everywhere
-        // else it is simply there.
-        let draw = 1
-        let relief = 1
+        let draw = 0
+        let relief = 0
         let foot = 0
         let sx = 0
         let sy = 0
@@ -412,25 +361,30 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
             gamma += look.gamma * weight
             foot += (look.foot ?? 0) * weight
 
-            // With reduced motion the plate is simply printed: fully drawn,
-            // fully embossed, wherever the page is.
-            if (scene.stage && !reducedMotion) {
-                // 0 as the stage comes up into view, 1 shortly before it
-                // lets go. The first stretch strokes the rules in; the form
-                // rises under them a little behind.
-                const box = scene.stage.getBoundingClientRect()
-                const travel = Math.max(1, box.height - vh * 0.75)
-                const through = clamp01((vh * 0.62 - box.top) / travel)
-                draw = clamp01(through / 0.5)
-                relief = 0.12 + 0.88 * smooth(clamp01((through - 0.22) / 0.6))
-            }
-
             const slot = scene.slot?.getBoundingClientRect()
             if (slot && slot.height > 2 && slot.width > 2) {
                 const h = slot.height * look.zoom
                 const w = h * PORTRAIT_ASPECT
                 slotTotal += weight
                 gain += weight
+
+                // The plotter. A portrait is stroked in once enough of it is
+                // on screen to be watched, and the form rises under the rules
+                // a little behind the pen. Scrolled right out of sight it is
+                // wiped, so it draws again on the way back. With reduced
+                // motion the plate is simply printed.
+                const ink = inked.get(scene.slot!) ?? { t: 0, running: false }
+                inked.set(scene.slot!, ink)
+                const seen = (Math.min(vh, slot.bottom) - Math.max(0, slot.top)) / Math.min(slot.height, vh)
+                if (seen > 0.42) ink.running = true
+                else if (seen <= 0) {
+                    ink.running = false
+                    ink.t = 0
+                }
+                if (ink.running) ink.t = Math.min(1, ink.t + dt / DRAW_SECONDS)
+                const t = reducedMotion ? 1 : ink.t
+                draw += clamp01(t / 0.72) * weight
+                relief += (0.12 + 0.88 * smooth(clamp01((t - 0.3) / 0.7))) * weight
                 sx += (slot.left + slot.width * look.anchor[0] - w * look.focus[0]) * weight
                 sy += (slot.top + slot.height * look.anchor[1] - h * look.focus[1]) * weight
                 sw += w * weight
@@ -453,7 +407,14 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
             angle = 18
             gamma = 1.5
         }
+        if (slotTotal === 0 && pose) {
+            // Nothing to draw: hold the last plate as it was while it fades.
+            draw = pose.draw
+            relief = pose.relief
+        }
         if (slotTotal > 0) {
+            draw /= slotTotal
+            relief /= slotTotal
             lastSlot = { x: sx / slotTotal, y: sy / slotTotal, w: sw / slotTotal, h: sh / slotTotal }
         }
 
@@ -475,7 +436,6 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
             pose.gamma = mix(pose.gamma, target.gamma, k)
             pose.gain = mix(pose.gain, target.gain, k)
             pose.foot = mix(pose.foot, target.foot, k)
-            // Scrubbed by scroll, so only lightly damped.
             pose.draw = mix(pose.draw, target.draw, kr)
             pose.relief = mix(pose.relief, target.relief, kr)
             pose.x = mix(pose.x, target.x, kr)
@@ -512,16 +472,13 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
         const redraw = reducedMotion ? 1 : clamp01((now - redrawAt) / (REDRAW_SECONDS * 1000))
         density = mix(density, wanted.density, reducedMotion ? 1 : 1 - Math.exp(-dt * 9))
 
-        // ── Intro: the screen starts absurdly coarse and resolves ────────
-        let coarse = 1
-        if (introStart >= 0 && !reducedMotion) {
-            const t = clamp01((now - introStart) / (INTRO_SECONDS * 1000))
-            coarse = 1 + (INTRO_COARSE - 1) * Math.pow(1 - t, 3.2)
-            if (t > 0.42) ready()
-        }
-        const figure = introStart >= 0 ? pose.gain : 0
+        // The portraits are engravings. Where a section's own screen is the
+        // line screen the figure is at full strength; across a change of
+        // screen it thins away first, so a face is never caught half dots.
+        const engraved = smooth(clamp01((pose.mode[1] - 0.45) / 0.5))
+        const figure = loaded ? pose.gain * engraved : 0
 
-        const cellCss = pose.cell * density * coarse
+        const cellCss = pose.cell * density
         const radians = (pose.angle * Math.PI) / 180
         const cos = Math.cos(radians)
         const sin = Math.sin(radians)
@@ -558,23 +515,6 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
         }
         const ramp = Math.min(vh * 0.26, 250) * dpr
 
-        // ── Pointer ──────────────────────────────────────────────────────
-        const follow = 1 - Math.exp(-dt * 13)
-        pointer.x = mix(pointer.x, pointer.tx, follow)
-        pointer.y = mix(pointer.y, pointer.ty, follow)
-        pointer.energy *= Math.exp(-dt * 2.1)
-        const charge = reducedMotion ? 0 : smooth(clamp01(pointer.energy)) * 0.8
-        pointer.touch = mix(pointer.touch, pointer.seen && !reducedMotion ? 1 : 0, 1 - Math.exp(-dt * 4))
-
-        for (let i = 0; i < MAX_RIPPLES; i++) {
-            const ripple = ripples[i]
-            const age = (now - ripple.born) / 1000
-            rippleData[i * 4] = ripple.x * dpr
-            rippleData[i * 4 + 1] = ripple.y * dpr
-            rippleData[i * 4 + 2] = age
-            rippleData[i * 4 + 3] = age < 4 ? ripple.amp : 0
-        }
-
         // ── Draw ─────────────────────────────────────────────────────────
         gl.uniform2f(U.res, bw, bh)
         gl.uniform1f(U.dpr, dpr)
@@ -589,13 +529,9 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
         gl.uniform1f(U.linePhase, linePhase)
         gl.uniform2fv(U.bands, bands)
         gl.uniform1f(U.ramp, ramp)
-        gl.uniform3f(U.pointer, pointer.x * dpr, pointer.y * dpr, charge)
-        gl.uniform1f(U.pointerR, (compact ? 150 : 230) * dpr)
-        gl.uniform4fv(U.ripples, rippleData)
         gl.uniform1f(U.draw, Math.min(pose.draw, redraw))
         gl.uniform1f(U.relief, pose.relief)
         gl.uniform1f(U.lineTurn, lineTurn)
-        gl.uniform1f(U.touch, pointer.touch)
         gl.uniform1f(U.foot, pose.foot)
         gl.drawArrays(gl.TRIANGLES, 0, 3)
 
@@ -610,8 +546,6 @@ export function startHalftone(canvas: HTMLCanvasElement, { reducedMotion, onRead
     return () => {
         stopped = true
         cancelAnimationFrame(raf)
-        window.removeEventListener("pointermove", onMove)
-        window.removeEventListener("pointerdown", onDown)
         // The context is deliberately not thrown away: a canvas hands back
         // the same one on the next getContext, and React's StrictMode (and
         // HMR) remount this effect on the same element. Free what was made.

@@ -295,6 +295,216 @@ a:hover > span > .arrow {
     transform: none;
 }
 
+/* ── Wireframe portrait ───────────────────────────────────────
+   The line-art self-portrait the preloader draws, stroke by stroke.
+   Geometry lives in effects/wireframePaths.ts; the whole animation is here.
+
+   Each stroke is one dash exactly as long as itself (pathLength="1"
+   normalises that), unrolled to zero. Every path carries its own --d and --t
+   as fractions of the timeline, so multiplying them by --wf-draw sequences all
+   140 strokes off a single duration. The fractions come from true arc length
+   and the strokes run longest-first, which is what makes it read as somebody
+   drawing rather than everything arriving at once.
+   ────────────────────────────────────────────────────────────── */
+
+.wf {
+    --wf-draw: 12s; /* whole drawing */
+    --wf-delay: 0s; /* beat before the first stroke */
+    --wf-lead: 0.6s; /* gap between the ghost and the first stroke */
+    --wf-ghost-in: 1.1s;
+    --wf-ink: var(--fg);
+    --wf-ghost: rgba(255, 255, 255, 0.16);
+    --wf-pen: #ffffff;
+    --wf-width: 1.4px;
+    --wf-glow: 7px;
+
+    display: block;
+    margin: 0;
+    line-height: 0;
+}
+
+.wf svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.wf path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: var(--wf-width);
+    vector-effect: non-scaling-stroke; /* weight holds at any size */
+}
+
+/* Faint complete drawing, so the shape is hinted before it is drawn. */
+.wf .wf-ghost {
+    opacity: 0;
+    animation: wf-ghost-in var(--wf-ghost-in) ease-out var(--wf-delay) forwards;
+}
+
+.wf .wf-ghost path {
+    stroke: var(--wf-ghost);
+}
+
+/* One filter on each group rather than 140 on the paths. */
+.wf .wf-ink {
+    filter: drop-shadow(0 0 var(--wf-glow) color-mix(in srgb, var(--wf-ink) 45%, transparent));
+}
+
+.wf .wf-pen {
+    filter: drop-shadow(0 0 5px var(--wf-pen));
+}
+
+/* Next to another running animation the glow is not worth the raster cost. */
+.wf-flat .wf-ink,
+.wf-flat .wf-pen {
+    filter: none;
+}
+
+.wf .wf-ink path {
+    stroke: var(--wf-ink);
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: wf-draw calc(var(--wf-draw) * var(--t)) linear
+        calc(var(--wf-delay) + var(--wf-lead) + var(--wf-draw) * var(--d)) forwards;
+}
+
+/* A short bright dash riding the same path is the pen tip. The missing
+   animation-fill-mode is deliberate: outside its own window the path falls
+   back to opacity 0 and the tip disappears. */
+.wf .wf-pen path {
+    stroke: var(--wf-pen);
+    stroke-width: calc(var(--wf-width) + 1.4px);
+    stroke-dasharray: 0.02 0.98;
+    opacity: 0;
+    animation: wf-pen calc(var(--wf-draw) * var(--t)) linear
+        calc(var(--wf-delay) + var(--wf-lead) + var(--wf-draw) * var(--d));
+}
+
+@keyframes wf-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes wf-ghost-in {
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes wf-pen {
+    from {
+        opacity: 1;
+        stroke-dashoffset: 0.02;
+    }
+    to {
+        opacity: 1;
+        stroke-dashoffset: -0.98;
+    }
+}
+
+/* Parked: the caller has not released it yet. */
+.wf.wf-idle .wf-ghost,
+.wf.wf-idle .wf-ink path,
+.wf.wf-idle .wf-pen path {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wf .wf-ghost,
+    .wf.wf-idle .wf-ghost {
+        animation: none;
+        opacity: 1;
+    }
+    .wf .wf-ink path,
+    .wf.wf-idle .wf-ink path {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+    .wf .wf-pen {
+        display: none;
+    }
+}
+
+/* ── Preloader ────────────────────────────────────────────────
+   A curtain over everything, the canvas included: opaque black, not
+   blended. It counts to 100 while the portrait draws, then lifts.
+   ────────────────────────────────────────────────────────────── */
+
+.preload {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: var(--gutter);
+    transition:
+        transform 0.9s var(--ease),
+        opacity 0.6s linear;
+}
+
+.preload.is-done {
+    transform: translateY(-101%);
+    pointer-events: none;
+}
+
+/* Fills whatever is left above the name/counter row. The svg's
+   preserveAspectRatio does the fitting, so the box can be any shape. */
+.preload-art {
+    flex: 1;
+    min-height: 0;
+    padding-bottom: clamp(18px, 4vh, 46px);
+}
+
+.preload-art .wf {
+    height: 100%;
+    --wf-width: 1.3px;
+    --wf-glow: 5px;
+}
+
+.preload-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.preload-name {
+    font-size: clamp(1.6rem, 5vw, 3.4rem);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 1;
+}
+
+.preload-count {
+    font-family: var(--mono);
+    font-size: clamp(2.4rem, 9vw, 6rem);
+    font-weight: 300;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.preload-bar {
+    margin-top: 28px;
+    height: 1px;
+    background: var(--line);
+    position: relative;
+    overflow: hidden;
+}
+
+.preload-bar i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--fg);
+    transition: width 0.15s linear;
+}
+
 /* ── Nav ──────────────────────────────────────────────────── */
 
 .nav {
@@ -537,8 +747,6 @@ body.is-locked .panel {
     position: relative;
     min-height: 100vh;
     min-height: 100svh;
-    /* The portrait's box runs past the right edge on purpose. */
-    overflow-x: clip;
 }
 
 .hero-inner {
@@ -548,16 +756,6 @@ body.is-locked .panel {
     min-height: 100svh;
     padding-top: calc(var(--nav-h) + clamp(12px, 3vh, 40px));
     padding-bottom: 22px;
-}
-
-/* The portrait's box. Positioned against .hero, not the shell. */
-.hero-slot {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: max(-3vw, calc(50vw - 940px));
-    width: min(48vw, 84vh);
-    pointer-events: none;
 }
 
 .hero-top {
@@ -597,18 +795,22 @@ body.is-locked .panel {
     margin-top: 0.02em;
 }
 
+/* No picture on this page: the name is the poster, and the copy runs the
+   full measure under a rule. */
 .hero-bottom {
     display: grid;
-    grid-template-columns: minmax(0, 250px) minmax(0, 340px);
-    gap: 16px clamp(24px, 3vw, 52px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 16px clamp(24px, 4vw, 72px);
     align-items: start;
     margin-top: clamp(22px, 4.5vh, 52px);
+    padding-top: 20px;
+    border-top: 1.5px solid #fff;
 }
 
 .hero-role {
     display: grid;
     gap: 10px;
-    font-size: clamp(20px, 1.9vw, 28px);
+    font-size: clamp(22px, 2.5vw, 40px);
     font-weight: 600;
     font-stretch: 112%;
     line-height: 1.15;
@@ -634,16 +836,16 @@ body.is-locked .panel {
 }
 
 .hero-desc {
+    max-width: 46ch;
     color: var(--fg-2);
     text-wrap: pretty;
 }
 
 .hero-actions {
-    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 10px;
-    margin-top: 10px;
 }
 
 .hero-foot {
@@ -686,7 +888,7 @@ body.is-locked .panel {
     }
 }
 
-/* Held back until the portrait has resolved far enough. */
+/* Held back until the preloader's curtain is on its way out. */
 .hero-top,
 .hero-bottom,
 .hero-foot {
@@ -725,7 +927,8 @@ body.is-locked .panel {
     align-items: start;
 }
 
-/* Pinned for the length of the copy beside it. */
+/* The first of the two portraits. Pinned for the length of the copy beside
+   it; the canvas engraves the figure into .about-slot. */
 .about-figure {
     position: sticky;
     top: 0;
@@ -737,9 +940,13 @@ body.is-locked .panel {
     padding-top: calc(var(--nav-h) + 22px);
 }
 
+/* As tall as the column is wide allows, so the bust never spills into the
+   copy: the portrait is 420 × 524. */
 .about-slot {
     position: absolute;
-    inset: 9vh 0 11vh;
+    inset: auto 0 9vh;
+    aspect-ratio: 420 / 524;
+    max-height: 78vh;
 }
 
 .about-figure figcaption {
@@ -958,47 +1165,6 @@ body.is-locked .panel {
 
 /* ── Stack ────────────────────────────────────────────────── */
 
-/* A tall stretch of scroll with one screen pinned inside it. The canvas
-   reads how far through it the page is and draws the engraving to match. */
-.stack-stage {
-    position: relative;
-    height: 240vh;
-    margin-block: clamp(-40px, -3vh, -12px) clamp(40px, 9vh, 110px);
-}
-
-.stack-pin {
-    position: sticky;
-    top: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    height: 100vh;
-    height: 100svh;
-    overflow: hidden;
-}
-
-.stack-slot {
-    position: absolute;
-    top: 7%;
-    bottom: 0;
-    left: 50%;
-    width: min(84vw, 80vh);
-    transform: translateX(-50%);
-}
-
-.stack-plate {
-    position: absolute;
-    top: calc(var(--nav-h) + 18px);
-    left: var(--gutter);
-    display: grid;
-    gap: 4px;
-    color: var(--fg-2);
-}
-
-.stack-plate span:first-child {
-    color: #fff;
-}
-
 .marquee {
     display: flex;
     overflow: hidden;
@@ -1027,13 +1193,11 @@ body.is-locked .panel {
     align-items: center;
 }
 
-/* Low on the plate, across the chest: the face stays clear, and the type
-   turns over rule by rule where it crosses the engraving. */
+/* Two full-bleed lines of everything on the list, running opposite ways. */
 .stack-ticker {
-    position: relative;
     display: grid;
     gap: clamp(2px, 0.6vh, 10px);
-    padding-bottom: clamp(18px, 5vh, 56px);
+    margin-bottom: clamp(48px, 9vh, 110px);
     font-weight: 900;
     line-height: 0.9;
 }
@@ -1365,10 +1529,13 @@ body.is-locked .panel {
 /* ── Compact ──────────────────────────────────────────────── */
 
 @media (max-width: 1180px) {
-    /* The portrait's width follows the hero's height, so on squarer screens
-       it reaches further left: keep the copy to one narrow column. */
     .hero-bottom {
-        grid-template-columns: minmax(0, 320px);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .hero-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
     }
 
     .contact-links {
@@ -1414,56 +1581,56 @@ body.is-locked .panel {
         padding-inline: 8px;
     }
 
-    /* Hero: name, then the portrait in the flow, then the copy. */
-    .hero-inner {
-        min-height: 0;
-    }
 
     .hero-top-title {
         display: none;
     }
 
     .hero-name {
-        margin-top: clamp(20px, 5vh, 48px);
         font-size: 19vw;
-    }
-
-    .hero-slot {
-        position: relative;
-        inset: auto;
-        width: auto;
-        height: 62vh;
-        height: 62svh;
-        margin: -7vh calc(-1 * var(--gutter)) 0;
     }
 
     .hero-bottom {
         grid-template-columns: minmax(0, 1fr);
-        margin-top: 8px;
     }
 
     .hero-foot {
         padding-bottom: 46px;
     }
 
-    .hero-foot span:last-child {
-        display: none;
-    }
-
-    /* About: no figure. With one column there is nowhere to pin it that is
-       not underneath the copy, so the portrait stays with the hero and
-       dissolves as this section takes over. */
+    /* About: one column, so the portrait cannot be pinned beside the copy.
+       It opens the section instead, in the flow, with its caption under it. */
     .about-grid {
         grid-template-columns: minmax(0, 1fr);
         gap: 0;
     }
 
     .about-figure {
-        display: none;
+        position: relative;
+        flex-direction: column;
+        height: auto;
+        padding-top: clamp(70px, 12vh, 120px);
+    }
+
+    .about-slot {
+        position: relative;
+        inset: auto;
+        order: -1;
+        width: auto;
+        max-height: none;
+        aspect-ratio: auto;
+        height: 68vh;
+        height: 68svh;
+        margin-inline: calc(-1 * var(--gutter));
+        align-self: stretch;
+    }
+
+    .about-figure figcaption {
+        margin-top: 14px;
     }
 
     .about-copy {
-        padding-top: clamp(90px, 16vh, 160px);
+        padding-top: clamp(56px, 9vh, 100px);
     }
 
     .project-title {
@@ -1505,19 +1672,6 @@ body.is-locked .panel {
     .job-body-inner {
         grid-template-columns: minmax(0, 1fr);
         padding-left: clamp(8px, 1vw, 16px);
-    }
-
-    .stack-stage {
-        height: 210vh;
-    }
-
-    .stack-slot {
-        top: 12%;
-        width: 150vw;
-    }
-
-    .stack-ticker {
-        padding-bottom: 64px;
     }
 
     .stack-grid {

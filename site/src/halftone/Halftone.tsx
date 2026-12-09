@@ -8,18 +8,17 @@ import { MODES, screen, useScreen } from "./store"
  * background: white type on this canvas is white on the black sheets and
  * black on the white ones, and it turns over dot by dot across an edge.
  */
-export default function Halftone({ onReady }: { onReady: () => void }) {
+export default function Halftone() {
     const ref = useRef<HTMLCanvasElement | null>(null)
 
     useEffect(() => {
         const canvas = ref.current
         if (!canvas) return
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        const stop = startHalftone(canvas, { reducedMotion, onReady })
+        const stop = startHalftone(canvas, { reducedMotion })
         if (!stop) {
             // No WebGL: the page still works, on plain black.
             canvas.style.visibility = "hidden"
-            onReady()
             return
         }
         // A lost context paints the canvas white, which would blank the
@@ -32,7 +31,7 @@ export default function Halftone({ onReady }: { onReady: () => void }) {
             canvas.removeEventListener("webglcontextlost", onLost)
             stop()
         }
-    }, [onReady])
+    }, [])
 
     return <canvas ref={ref} className="halftone" aria-hidden="true" />
 }

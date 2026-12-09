@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react"
 import Halftone, { ScreenPanel } from "./halftone/Halftone"
+import Preloader from "./components/Preloader"
 import Nav from "./components/Nav"
 import Hero from "./sections/Hero"
 import About from "./sections/About"
@@ -11,15 +12,16 @@ import Writing from "./sections/Writing"
 import Contact from "./sections/Contact"
 
 export default function App() {
-    // The canvas opens on a handful of enormous dots and resolves into the
-    // portrait; `started` flips part-way through so the type arrives into a
-    // picture rather than ahead of it.
+    // `started` holds the hero's type back until the curtain is on its way
+    // out, so the entrance is not spent behind the preloader.
     const [started, setStarted] = useState(false)
-    const onReady = useCallback(() => setStarted(true), [])
+    const onDone = useCallback(() => setStarted(true), [])
 
     return (
         <>
-            <Halftone onReady={onReady} />
+            <Preloader onDone={onDone} />
+
+            <Halftone />
             <Nav />
 
             <main className="page">

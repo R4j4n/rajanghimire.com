@@ -55,7 +55,7 @@ export const about = {
         "Half of my work is research-shaped. Fine-tuning transformers, quantizing segmentation models, teaching an LLM to write its own SQL, annotating a corpus by hand because nobody else was going to.",
         "The other half is production software: FastAPI services, agent orchestration, scheduled data pipelines and the web control panels people drive them from. An AI phone agent that answers on the first ring is only interesting once it holds up against live booking data at two in the afternoon.",
     ],
-    figure: "Fig. 01 — The author, quantized to one bit per pixel. Every grey in this portrait is a dot.",
+    figure: "Fig. 01 — The author, engraved at one bit per pixel. Every grey in this portrait is the weight of a line.",
 }
 
 export type ExperienceItem = {

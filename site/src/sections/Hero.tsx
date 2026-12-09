@@ -39,11 +39,6 @@ export default function Hero({ started }: { started: boolean }) {
                     <Rise text={meta.lastName} play={started} delay={170} step={46} silent />
                 </h1>
 
-                {/* Empty on purpose — the canvas fits the portrait to this box.
-                    Absolutely placed against .hero on wide screens; in the
-                    flow, between the name and the copy, on narrow ones. */}
-                <div className="hero-slot" data-slot aria-hidden="true" />
-
                 <div className="hero-bottom">
                     <p className="hero-role">
                         <span className="mono">Currently</span>
@@ -63,7 +58,6 @@ export default function Hero({ started }: { started: boolean }) {
 
                 <div className="hero-foot mono">
                     <span className="hero-scroll">Scroll</span>
-                    <span>Move the cursor. Click the page.</span>
                 </div>
             </div>
         </section>

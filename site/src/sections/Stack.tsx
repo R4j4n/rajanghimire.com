@@ -16,24 +16,10 @@ export default function Stack() {
                 />
             </div>
 
-            {/* The portrait comes back here as a line engraving. The stage is
-                a tall stretch of scroll with one screen pinned inside it:
-                `data-draw` tells the canvas to stroke the rules in, then raise
-                the form under them, as that stretch goes by. Scroll back up
-                and the pen lifts the lines off again. */}
-            <div className="stack-stage" data-draw>
-                <div className="stack-pin">
-                    <div className="stack-slot" data-slot aria-hidden="true" />
-                    <p className="stack-plate mono" aria-hidden="true">
-                        <span>Plate 02</span>
-                        <span>Line engraving, one bit</span>
-                        <span>Drawn by scrolling</span>
-                    </p>
-                    <div className="stack-ticker display" aria-hidden="true">
-                        <Marquee items={ALL.slice(0, HALF)} duration={64} />
-                        <Marquee items={ALL.slice(HALF)} duration={54} direction="rtl" />
-                    </div>
-                </div>
+            {/* Everything on the list, run past at full bleed. */}
+            <div className="stack-ticker display" aria-hidden="true">
+                <Marquee items={ALL.slice(0, HALF)} duration={64} />
+                <Marquee items={ALL.slice(HALF)} duration={54} direction="rtl" />
             </div>
 
             <div className="shell">

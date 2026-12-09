@@ -50,7 +50,9 @@ npm run preview    # serve the built output
 
 ## The halftone
 
-`site/src/halftone/` is the only effect on the page.
+`site/src/halftone/` is the page's one background effect. (The other
+animation is the preloader, `components/Preloader.tsx`: a line drawing of
+the portrait from `effects/`, drawn in CSS against a 000–100 counter.)
 
 - **`shader.ts`** draws two things through one screen: the paper (black
   sheets, white sheets, and a ramp of growing dots where they meet) and
@@ -65,14 +67,17 @@ npm run preview    # serve the built output
   the three source halftones: R is white-ink coverage for a black ground,
   G is black-ink coverage for a white ground, B is the silhouette.
 
-Four attributes connect a section to the canvas:
+Three attributes connect a section to the canvas:
 
 | Attribute            | On                | Effect                                             |
 | -------------------- | ----------------- | -------------------------------------------------- |
 | `data-scene="name"`  | a section         | selects that section's entry in `looks.ts`         |
 | `data-slot`          | an empty element  | the portrait is fitted to this box, every frame    |
 | `data-paper`         | a section         | the section is white (`"end"` for the last one)    |
-| `data-draw`          | a tall element    | scrubs the line engraving's draw-in as it scrolls  |
+
+The portrait appears twice, in About and in Contact, both times as the
+line engraving. It is stroked in like a pen plot once its slot is on
+screen, and wiped when the slot has scrolled right out of view.
 
 So where the portrait sits is ordinary CSS — position the slot and the
 canvas follows, at every breakpoint.
