@@ -72,7 +72,7 @@ export type ExperienceItem = {
 export const experience: ExperienceItem[] = [
     {
         company: "Aerosports Trampoline Parks",
-        role: "IT Lead",
+        role: "AI & Technology Manager",
         location: "Scarborough, Ontario",
         period: "Aug 2025 — Present",
         current: true,
@@ -95,6 +95,31 @@ export const experience: ExperienceItem[] = [
             "Engineered a digital signage platform driving 30+ screens from a Raspberry Pi fleet — web control panel, zone scheduling, live broadcast and remote playback control over CEC and VLC.",
             "Built the cloud credit-validation service behind a tap-to-play payment system, replacing coin operation on 20+ arcade machines with authenticated per-tap transactions.",
             "Wrote the device-side firmware and provisioning flow that keeps the machine fleet talking to that service unattended.",
+        ],
+    },
+    {
+        company: "City of Brampton",
+        role: "STEM Instructor",
+        location: "Brampton, Ontario",
+        period: "Apr 2024 — Jan 2025",
+        current: false,
+        stack: ["Python", "Unity", "VEX IQ Robotics", "micro:bit", "HTML/CSS"],
+        bullets: [
+            "Delivered engaging instruction in Computer Programming with Python (Levels 1 & 2) and Engineering and Coding with VEX IQ Robotics (Level 1), littleBits, micro:bit, Unity and Tinkercad.",
+            "Redesigned the entire Unity course to be up to date with the latest Unity versions.",
+            "Taught basic HTML and CSS, cybersecurity concepts and best practices.",
+        ],
+    },
+    {
+        company: "Trifecta Digi Media",
+        role: "Digital Sales and Data Analyst",
+        location: "USA (Remote)",
+        period: "Mar 2023 — Nov 2023",
+        current: false,
+        stack: ["Data Analysis", "Churn Analysis", "Market Basket Analysis"],
+        bullets: [
+            "Conducted data analysis, churn rate and market basket analysis for a supermarket with 100+ branches.",
+            "Boosted the supermarket's alcohol sales by 8.81% over six months through analysis of purchasing patterns and strategic promotion development.",
         ],
     },
     {
