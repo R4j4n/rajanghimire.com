@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build && node scripts/prerender.mjs && node scripts/publish.mjs",
+    "build": "npm run typecheck && vite build && node scripts/prerender.mjs && node scripts/publish.mjs && npm run build:bricks -- --base /bricks/ --outDir ../dist/bricks",
     "preview": "vite preview",
     "dev:bricks": "vite --config bricks/vite.config.ts",
     "build:bricks": "tsc --noEmit -p bricks && vite build --config bricks/vite.config.ts",

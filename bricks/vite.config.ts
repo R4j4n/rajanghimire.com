@@ -10,9 +10,10 @@ import { renderPage } from "./src/page"
  * its content (site/src/data.ts, content/posts) but has its own build:
  *
  *   npm run dev:bricks     serve it locally
- *   npm run build:bricks   build it into dist-bricks/
+ *   npm run build:bricks   build it into dist-bricks/, as a site of its own
  *
- * Nothing here is part of `npm run build`, so the deploy is unaffected.
+ * `npm run build` also builds it, with --base /bricks/ into dist/bricks/, so
+ * the deploy serves it at /bricks/ and leaves the main site as it is.
  */
 const here = fileURLToPath(new URL(".", import.meta.url))
 const repo = fileURLToPath(new URL("..", import.meta.url))

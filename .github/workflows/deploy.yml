@@ -26,6 +26,8 @@ jobs:
           ls -la dist
           test -f dist/index.html
           test -f dist/blog/index.html
+          test -f dist/bricks/index.html
+          test -f dist/bricks/sim.wasm
           test -f dist/robots.txt
           test -f dist/sitemap.xml
           test -f dist/Resume_2026.pdf
