@@ -1,0 +1,103 @@
+namespace sim
+
+priv fn params(dt: f32, time: f32) -> Vec<f32> {
+    // No pointer, gravity 30, floor at 0.
+    [dt, time, 70.0, 12.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 30.0, 0.0, 0.0, 0.0]
+}
+
+priv fn brick_at(x: f32, y: f32, z: f32) -> Vec<f32> {
+    [x, y, z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.37]
+}
+
+priv fn near(a: f32, b: f32, tol: f32) -> bool {
+    std.f32.abs(a - b) < tol
+}
+
+test "layout packs the four buffer sizes" {
+    assert layout() == 16 + 12 * 256 + 16 * 65536 + 16 * 16777216
+}
+
+test "a brick settles on its target, upright and full size" {
+    let state = brick_at(4.0, 9.0, -3.0)
+    // Target: (1, 2, 3), turned a quarter of the way round the y axis.
+    let target: Vec<f32> = [1.0, 2.0, 3.0, 0.0, 0.70710678, 0.0, 0.70710678, 0.0, 1.0, 0.0, 0.0, 0.0]
+    let out = Vec.filled<f32>(16, 0.0)
+    for k in 0..600 {
+        let p = params(0.016, k.to_f32() * 0.016)
+        assert step(mut state, target, mut out, p) == 1
+    }
+    assert near(state[0], 1.0, 0.01)
+    assert near(state[1], 2.0, 0.01)
+    assert near(state[2], 3.0, 0.01)
+    assert near(std.f32.abs(state[7]), 0.70710678, 0.01)
+    assert near(state[14], 1.0, 0.01)
+    // The matrix carries the same position.
+    assert near(out[12], 1.0, 0.01)
+    assert near(out[13], 2.0, 0.01)
+    assert near(out[14], 3.0, 0.01)
+    assert out[15] == 1.0
+}
+
+test "a brick waits out its delay" {
+    let state = brick_at(0.0, 5.0, 0.0)
+    let target: Vec<f32> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 0.0]
+    let out = Vec.filled<f32>(16, 0.0)
+    for k in 0..60 {
+        let p = params(0.016, k.to_f32() * 0.016)
+        step(mut state, target, mut out, p)
+    }
+    assert near(state[1], 5.0, 0.0001)
+    assert near(state[14], 0.0, 0.0001)
+}
+
+test "the orientation stays unit length" {
+    let state = brick_at(0.0, 0.0, 0.0)
+    state[10] = 40.0
+    state[11] = -25.0
+    state[12] = 13.0
+    let target: Vec<f32> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0]
+    let out = Vec.filled<f32>(16, 0.0)
+    for k in 0..200 {
+        let p = params(0.016, k.to_f32() * 0.016)
+        step(mut state, target, mut out, p)
+        let len = state[6] * state[6] + state[7] * state[7] + state[8] * state[8] + state[9] * state[9]
+        assert near(len, 1.0, 0.001)
+    }
+}
+
+test "a blast knocks a nearby brick loose and it never sinks through the floor" {
+    let state = brick_at(0.2, 3.0, 0.0)
+    state[14] = 1.0
+    // A brick 1.2 tall: it rests with its centre 0.6 above the floor.
+    let target: Vec<f32> = [0.2, 3.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.6, 0.0, 0.0]
+    let out = Vec.filled<f32>(16, 0.0)
+    // A ray straight down the z axis through x = 0, y = 3.
+    let ray: Vec<f32> = [0.0, 3.0, 10.0, 0.0, 0.0, -1.0]
+    assert blast(mut state, ray, 2.0, 9.0) == 1
+    assert state[13] > 1.0
+    for k in 0..400 {
+        let p = params(0.016, 10.0 + k.to_f32() * 0.016)
+        step(mut state, target, mut out, p)
+        assert state[1] >= 0.599
+    }
+    // Once the tumble is over it is pulled back home.
+    assert near(state[0], 0.2, 0.05)
+    assert near(state[1], 3.0, 0.05)
+}
+
+test "a blast misses bricks out of reach and hidden bricks" {
+    let far = brick_at(9.0, 3.0, 0.0)
+    far[14] = 1.0
+    let hidden = brick_at(0.1, 3.0, 0.0)
+    let ray: Vec<f32> = [0.0, 3.0, 10.0, 0.0, 0.0, -1.0]
+    assert blast(mut far, ray, 2.0, 9.0) == 0
+    assert blast(mut hidden, ray, 2.0, 9.0) == 0
+    assert far[13] == 0.0
+}
+
+test "short buffers are refused" {
+    let state = brick_at(0.0, 0.0, 0.0)
+    let target: Vec<f32> = [0.0, 0.0, 0.0]
+    let out = Vec.filled<f32>(16, 0.0)
+    assert step(mut state, target, mut out, params(0.016, 0.0)) == 0
+}

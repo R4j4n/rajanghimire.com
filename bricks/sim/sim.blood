@@ -1,0 +1,298 @@
+// The brick simulation behind the 3D scene.
+//
+// The page owns three flat f32 buffers and hands them in on every call; nothing
+// is kept between calls on this side. Built for the browser with
+// `sh build.sh`, which writes ../public/sim.wasm.
+//
+//   state   STATE floats per brick, read and written here
+//   target  TARGET floats per brick, written by the page when a model changes
+//   out     MATRIX floats per brick, a column-major 4x4 for the instanced mesh
+namespace sim
+
+/// Floats per brick in `state`:
+/// 0..3 position, 3..6 velocity, 6..10 orientation (x, y, z, w),
+/// 10..13 angular velocity, 13 seconds left tumbling, 14 scale, 15 seed in [0, 1).
+pub const STATE: u64 = 16
+
+/// Floats per brick in `target`:
+/// 0..3 position, 3..7 orientation (x, y, z, w), 7 seconds before the brick
+/// starts moving, 8 scale, 9 half the height of the brick, 10..12 unused.
+pub const TARGET: u64 = 12
+
+/// Floats per brick in `out`.
+pub const MATRIX: u64 = 16
+
+/// Floats in `params`:
+/// 0 dt, 1 seconds since the model was set, 2 spring stiffness, 3 damping,
+/// 4..7 pointer ray origin, 7..10 pointer ray direction (unit length),
+/// 10 pointer reach, 11 pointer strength, 12 gravity, 13 floor height,
+/// 14..16 unused.
+pub const PARAMS: u64 = 16
+
+/// Seconds a brick takes to reach full pull once its delay has passed.
+const RAMP: f32 = 0.35
+
+/// How much of its falling speed a brick keeps when it hits the floor.
+const BOUNCE: f32 = 0.42
+
+priv fn clamp01(x: f32) -> f32 {
+    if x < 0.0 {
+        return 0.0
+    }
+    if x > 1.0 {
+        return 1.0
+    }
+    x
+}
+
+priv fn ease(x: f32) -> f32 {
+    let c = clamp01(x)
+    c * c * (3.0 - 2.0 * c)
+}
+
+/// A repeatable value in [0, 1) for brick `seed`, stream `k`.
+priv fn noise(seed: f32, k: f32) -> f32 {
+    std.f32.fract(std.f32.abs(std.f32.sin(seed * 91.17 + k * 37.73) * 4375.85))
+}
+
+/// The buffer sizes the page must use, packed as STATE | TARGET << 8 |
+/// MATRIX << 16 | PARAMS << 24, so the two sides cannot drift apart silently.
+@export("sim_layout")
+pub fn layout() -> u32 {
+    (STATE + TARGET * 256 + MATRIX * 65536 + PARAMS * 16777216).to_u32()
+}
+
+/// Advances every brick by `params[0]` seconds and writes its matrix.
+/// Returns the number of bricks stepped, or 0 if a buffer is too short.
+@export("sim_step")
+pub fn step(mut state: [f32], target: [f32], mut out: [f32], params: [f32]) -> u32 {
+    if params.len() < PARAMS {
+        return 0
+    }
+    let n = state.len() / STATE
+    if target.len() < n * TARGET || out.len() < n * MATRIX {
+        return 0
+    }
+
+    let dt = params[0]
+    let time = params[1]
+    let stiff = params[2]
+    let damp = params[3]
+    let ox = params[4]
+    let oy = params[5]
+    let oz = params[6]
+    let dx = params[7]
+    let dy = params[8]
+    let dz = params[9]
+    let reach = params[10]
+    let push = params[11]
+    let gravity = params[12]
+    let floor = params[13]
+
+    for i in 0..n {
+        let s = i * STATE
+        let t = i * TARGET
+        let m = i * MATRIX
+
+        let px = state[s]
+        let py = state[s + 1]
+        let pz = state[s + 2]
+        let vx = state[s + 3]
+        let vy = state[s + 4]
+        let vz = state[s + 5]
+        let qx = state[s + 6]
+        let qy = state[s + 7]
+        let qz = state[s + 8]
+        let qw = state[s + 9]
+        let wx = state[s + 10]
+        let wy = state[s + 11]
+        let wz = state[s + 12]
+        let stun = state[s + 13]
+        let scale = state[s + 14]
+
+        let want = target[t + 8]
+
+        if stun > 0.0 {
+            // Knocked loose: fall, bounce, and wait to be picked up again.
+            vy -= gravity * dt
+            px += vx * dt
+            py += vy * dt
+            pz += vz * dt
+            let rest = floor + target[t + 9] * scale
+            if py < rest {
+                py = rest
+                if vy < 0.0 {
+                    vy = 0.0 - vy * BOUNCE
+                }
+                vx *= 0.86
+                vz *= 0.86
+                wx *= 0.82
+                wy *= 0.82
+                wz *= 0.82
+            }
+            stun -= dt
+        } else {
+            let pull = ease((time - target[t + 7]) / RAMP)
+
+            // Spring toward the slot this brick belongs in.
+            vx += (pull * stiff * (target[t] - px) - damp * vx) * dt
+            vy += (pull * stiff * (target[t + 1] - py) - damp * vy) * dt
+            vz += (pull * stiff * (target[t + 2] - pz) - damp * vz) * dt
+
+            // Turn toward the target orientation: e = target * conj(q).
+            let ax = target[t + 3]
+            let ay = target[t + 4]
+            let az = target[t + 5]
+            let aw = target[t + 6]
+            let ex = aw * (0.0 - qx) + ax * qw - ay * qz + az * qy
+            let ey = aw * (0.0 - qy) + ax * qz + ay * qw - az * qx
+            let ez = aw * (0.0 - qz) - ax * qy + ay * qx + az * qw
+            let ew = aw * qw + ax * qx + ay * qy + az * qz
+            // Take the short way round.
+            let turn = if ew < 0.0 { 0.0 - 2.0 * pull * stiff } else { 2.0 * pull * stiff }
+            wx += (turn * ex - damp * wx) * dt
+            wy += (turn * ey - damp * wy) * dt
+            wz += (turn * ez - damp * wz) * dt
+
+            // The pointer shoves aside whatever its ray passes close to.
+            if push > 0.0 && want > 0.0 {
+                let rx = px - ox
+                let ry = py - oy
+                let rz = pz - oz
+                let along = rx * dx + ry * dy + rz * dz
+                let cx = rx - dx * along
+                let cy = ry - dy * along
+                let cz = rz - dz * along
+                let dist = std.f32.sqrt(cx * cx + cy * cy + cz * cz)
+                if dist < reach && dist > 0.0001 {
+                    let fall = 1.0 - dist / reach
+                    let force = push * fall * fall / dist
+                    vx += cx * force * dt
+                    vy += cy * force * dt
+                    vz += cz * force * dt
+                    let spin = push * fall * 0.35 * dt
+                    wx += (noise(state[s + 15], 1.0) - 0.5) * spin
+                    wy += (noise(state[s + 15], 2.0) - 0.5) * spin
+                    wz += (noise(state[s + 15], 3.0) - 0.5) * spin
+                }
+            }
+
+            px += vx * dt
+            py += vy * dt
+            pz += vz * dt
+
+            // Bricks grow into place and shrink away when a model has no slot for them.
+            let grow = clamp01(dt * 9.0)
+            scale += (want * pull - scale) * grow
+            if want <= 0.0 && pull > 0.0 {
+                scale += (0.0 - scale) * grow
+            }
+        }
+
+        // Integrate the orientation: q += 0.5 * dt * (w * q), then renormalise.
+        let hx = 0.5 * dt * (wx * qw + wy * qz - wz * qy)
+        let hy = 0.5 * dt * (wy * qw + wz * qx - wx * qz)
+        let hz = 0.5 * dt * (wz * qw + wx * qy - wy * qx)
+        let hw = 0.5 * dt * (0.0 - wx * qx - wy * qy - wz * qz)
+        qx += hx
+        qy += hy
+        qz += hz
+        qw += hw
+        let len = std.f32.sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
+        if len > 0.000001 {
+            qx = qx / len
+            qy = qy / len
+            qz = qz / len
+            qw = qw / len
+        } else {
+            qx = 0.0
+            qy = 0.0
+            qz = 0.0
+            qw = 1.0
+        }
+
+        state[s] = px
+        state[s + 1] = py
+        state[s + 2] = pz
+        state[s + 3] = vx
+        state[s + 4] = vy
+        state[s + 5] = vz
+        state[s + 6] = qx
+        state[s + 7] = qy
+        state[s + 8] = qz
+        state[s + 9] = qw
+        state[s + 10] = wx
+        state[s + 11] = wy
+        state[s + 12] = wz
+        state[s + 13] = stun
+        state[s + 14] = scale
+
+        let xx = qx * qx
+        let yy = qy * qy
+        let zz = qz * qz
+        let xy = qx * qy
+        let xz = qx * qz
+        let yz = qy * qz
+        let wxq = qw * qx
+        let wyq = qw * qy
+        let wzq = qw * qz
+        out[m] = (1.0 - 2.0 * (yy + zz)) * scale
+        out[m + 1] = 2.0 * (xy + wzq) * scale
+        out[m + 2] = 2.0 * (xz - wyq) * scale
+        out[m + 3] = 0.0
+        out[m + 4] = 2.0 * (xy - wzq) * scale
+        out[m + 5] = (1.0 - 2.0 * (xx + zz)) * scale
+        out[m + 6] = 2.0 * (yz + wxq) * scale
+        out[m + 7] = 0.0
+        out[m + 8] = 2.0 * (xz + wyq) * scale
+        out[m + 9] = 2.0 * (yz - wxq) * scale
+        out[m + 10] = (1.0 - 2.0 * (xx + yy)) * scale
+        out[m + 11] = 0.0
+        out[m + 12] = px
+        out[m + 13] = py
+        out[m + 14] = pz
+        out[m + 15] = 1.0
+    }
+    n.to_u32()
+}
+
+/// Knocks loose every visible brick within `reach` of a ray (`ray` holds its
+/// origin, then its unit direction). Returns how many were hit.
+@export("sim_blast")
+pub fn blast(mut state: [f32], ray: [f32], reach: f32, power: f32) -> u32 {
+    if ray.len() < 6 {
+        return 0
+    }
+    let n = state.len() / STATE
+    let hits: u32 = 0
+    for i in 0..n {
+        let s = i * STATE
+        if state[s + 14] < 0.05 {
+            continue
+        }
+        let rx = state[s] - ray[0]
+        let ry = state[s + 1] - ray[1]
+        let rz = state[s + 2] - ray[2]
+        let along = rx * ray[3] + ry * ray[4] + rz * ray[5]
+        let cx = rx - ray[3] * along
+        let cy = ry - ray[4] * along
+        let cz = rz - ray[5] * along
+        let dist = std.f32.sqrt(cx * cx + cy * cy + cz * cz)
+        if dist >= reach {
+            continue
+        }
+        let seed = state[s + 15]
+        let fall = 1.0 - dist / reach
+        let kick = power * (0.35 + 0.65 * fall) * (0.6 + 0.8 * noise(seed, 4.0))
+        let away = if dist > 0.0001 { 1.0 / dist } else { 0.0 }
+        state[s + 3] += (cx * away + ray[3] * 0.45 + (noise(seed, 5.0) - 0.5) * 0.9) * kick
+        state[s + 4] += (cy * away + 0.9 + noise(seed, 6.0) * 0.6) * kick
+        state[s + 5] += (cz * away + ray[5] * 0.45 + (noise(seed, 7.0) - 0.5) * 0.9) * kick
+        state[s + 10] += (noise(seed, 8.0) - 0.5) * kick * 2.4
+        state[s + 11] += (noise(seed, 9.0) - 0.5) * kick * 2.4
+        state[s + 12] += (noise(seed, 10.0) - 0.5) * kick * 2.4
+        state[s + 13] = 1.1 + 1.5 * noise(seed, 11.0) + 0.6 * fall
+        hits += 1
+    }
+    hits
+}

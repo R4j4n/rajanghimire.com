@@ -1,0 +1,5 @@
+Package {
+    name: "sim"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["sim_layout", "sim_step", "sim_blast"] }
+}
