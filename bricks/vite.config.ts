@@ -12,8 +12,10 @@ import { renderPage } from "./src/page"
  *   npm run dev:bricks     serve it locally
  *   npm run build:bricks   build it into dist-bricks/, as a site of its own
  *
- * `npm run build` also builds it, with --base /bricks/ into dist/bricks/, so
- * the deploy serves it at /bricks/ and leaves the main site as it is.
+ * It is also the homepage. `npm run build` builds the main site first (for
+ * the blog, robots.txt and sitemap.xml), then `build:home` copies dist-bricks/
+ * over dist/, replacing the main site's index.html, and builds one more copy
+ * with --base /bricks/ into dist/bricks/ so that address keeps working.
  */
 const here = fileURLToPath(new URL(".", import.meta.url))
 const repo = fileURLToPath(new URL("..", import.meta.url))

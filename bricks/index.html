@@ -10,20 +10,38 @@
       name="description"
       content="Rajan Ghimire — ML Engineer specializing in LLMs, NLP, computer vision, and AI-powered automation. Based in Toronto, Ontario."
     />
+    <meta
+      name="keywords"
+      content="ML Engineer Toronto, Machine Learning Engineer Canada, NLP Engineer, AI Engineer, LLM Developer, PyTorch, Hugging Face"
+    />
     <meta name="author" content="Rajan Ghimire" />
-    <!-- Same content as the main homepage, so search engines are pointed there. -->
+    <meta name="robots" content="index,follow" />
+    <!-- This page is the homepage, and is also served at /bricks/: one
+         canonical address for both. -->
     <link rel="canonical" href="https://rajanghimire.com/" />
 
     <meta property="og:title" content="Rajan Ghimire — ML Engineer &amp; AI Systems Builder" />
     <meta property="og:type" content="profile" />
+    <meta property="og:url" content="https://rajanghimire.com/" />
     <meta property="og:site_name" content="Rajan Ghimire" />
     <meta property="og:image" content="https://rajanghimire.com/img/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta
       property="og:description"
       content="ML Engineer building AI-powered software — LLM agents, NLP and vision pipelines, and intelligent automation. Based in Toronto."
     />
 
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Rajan Ghimire — ML Engineer &amp; AI Systems Builder" />
+    <meta
+      name="twitter:description"
+      content="ML Engineer building AI-powered software — LLM agents, NLP and vision pipelines, and intelligent automation. Toronto, Ontario."
+    />
+    <meta name="twitter:image" content="https://rajanghimire.com/img/og.png" />
+
     <link rel="icon" href="/img/hero.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/img/hero.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -31,6 +49,55 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=DM+Sans:opsz,wght@9..40,400..600&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://rajanghimire.com/#website",
+            "url": "https://rajanghimire.com/",
+            "name": "Rajan Ghimire",
+            "alternateName": ["rajanghimire", "rajanghimire.com"],
+            "inLanguage": "en",
+            "publisher": { "@id": "https://rajanghimire.com/#person" }
+          },
+          {
+            "@type": "ProfilePage",
+            "@id": "https://rajanghimire.com/#profile",
+            "url": "https://rajanghimire.com/",
+            "name": "Rajan Ghimire — ML Engineer & AI Systems Builder",
+            "isPartOf": { "@id": "https://rajanghimire.com/#website" },
+            "mainEntity": { "@id": "https://rajanghimire.com/#person" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://rajanghimire.com/#person",
+            "name": "Rajan Ghimire",
+            "givenName": "Rajan",
+            "familyName": "Ghimire",
+            "alternateName": ["Rajan", "rajanghimire", "R4j4n"],
+            "jobTitle": "Machine Learning Engineer",
+            "description": "ML Engineer building AI-powered software — LLM agents, NLP and computer vision models, and the pipelines that carry them into production.",
+            "url": "https://rajanghimire.com/",
+            "image": "https://rajanghimire.com/img/og.png",
+            "email": "mailto:rajan@rajanghimire.com",
+            "address": { "@type": "PostalAddress", "addressLocality": "Toronto", "addressRegion": "ON", "addressCountry": "CA" },
+            "knowsAbout": ["Machine Learning", "Large Language Models", "Natural Language Processing", "Computer Vision", "PyTorch", "MLOps"],
+            "sameAs": ["https://github.com/R4j4n", "https://linkedin.com/in/r4j4n/"]
+          }
+        ]
+      }
+    </script>
+
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-67Y8TD8GHE"></script>
+    <script>
+      window.dataLayer = window.dataLayer || []
+      function gtag() { dataLayer.push(arguments) }
+      gtag('js', new Date())
+      gtag('config', 'G-67Y8TD8GHE')
+    </script>
 
     <!-- Marks the page as scripted before first paint, so the entrance
          animations never flash their end state. Without scripts the page is

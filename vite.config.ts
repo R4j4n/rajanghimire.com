@@ -16,6 +16,10 @@ import seo from "./scripts/seo/plugin"
  *
  * The blog rides along as a plugin: content/posts/*.md become static pages
  * under dist/blog/, and the same plugin hands the app its list of posts.
+ *
+ * The homepage this build writes is not the one that ships: `npm run build`
+ * goes on to copy the brick version over dist/index.html (see
+ * bricks/vite.config.ts). The blog, robots.txt and sitemap.xml are kept.
  */
 export default defineConfig({
     root: fileURLToPath(new URL("./site", import.meta.url)),
