@@ -26,6 +26,7 @@ jobs:
           ls -la dist
           test -f dist/index.html
           test -f dist/sim.wasm
+          test -f dist/play/index.html
           test -f dist/blog/index.html
           test -f dist/bricks/index.html
           test -f dist/bricks/sim.wasm

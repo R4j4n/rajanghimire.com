@@ -1,0 +1,1130 @@
+/*
+ * The game at /play/. It borrows the site's tokens, buttons and corner mark
+ * from ../styles.css and adds what a game needs on top of a full-screen
+ * scene: a bar along the top, a panel along the bottom that holds the piece
+ * in hand or the whole box, and cards between kits that carry parts of the
+ * site.
+ */
+
+.play-body {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+.play-scene {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    /* Dragging over the bricks plays the game; it must not scroll the page. */
+    touch-action: none;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+}
+
+.is-playing .play-scene {
+    opacity: 1;
+}
+
+/* The panels float over the scene; the gaps between them belong to it. */
+.play {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.play > * {
+    pointer-events: auto;
+}
+
+.play-wait {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: var(--pad);
+    text-align: center;
+}
+
+.play-wait .brand {
+    margin: 0;
+}
+
+/* --- top bar ------------------------------------------------------------------- */
+
+.play-top {
+    position: absolute;
+    inset: 0 0 auto 0;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    height: var(--nav-h);
+    padding-inline: var(--pad);
+    background: linear-gradient(rgba(11, 11, 12, 0.85), rgba(11, 11, 12, 0));
+}
+
+.play-steps {
+    display: flex;
+    gap: 6px;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.play-steps li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px 6px 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--faint);
+    transition:
+        color 0.3s ease,
+        border-color 0.3s ease;
+}
+
+.play-steps b {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    font-weight: 500;
+    transition:
+        background-color 0.3s ease,
+        color 0.3s ease;
+}
+
+.play-steps [data-state="now"] {
+    border-color: var(--line-strong);
+    color: var(--text);
+}
+
+.play-steps [data-state="now"] b {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.play-steps [data-state="done"] {
+    color: var(--muted);
+}
+
+.play-steps [data-state="done"] b {
+    background: var(--text);
+    color: var(--accent-ink);
+}
+
+.play-time {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.play-sound {
+    padding: 8px 2px;
+    border: 0;
+    background: none;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.play-sound:hover {
+    color: var(--text);
+}
+
+.play-sound[aria-pressed="false"] {
+    color: var(--faint);
+}
+
+.play-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.play-exit:hover {
+    border-color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.play-exit:hover .arrow {
+    transform: translate(2px, -2px);
+}
+
+/* --- shared type ------------------------------------------------------------------ */
+
+.play-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.play-kicker b {
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 500;
+}
+
+.play-title {
+    font: 600 clamp(1.35rem, 2.6vw, 1.7rem) / 1.15 var(--display);
+    letter-spacing: -0.02em;
+}
+
+.play-title-big {
+    font-size: clamp(2.6rem, 8vw, 4.2rem);
+    line-height: 1;
+    letter-spacing: -0.035em;
+}
+
+.play-text {
+    max-width: 62ch;
+    color: var(--muted);
+}
+
+.play-aside {
+    font-size: 0.9rem;
+    color: var(--faint);
+}
+
+/* --- instruction panel --------------------------------------------------------- */
+
+.play-panel {
+    position: absolute;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    display: grid;
+    gap: 10px;
+    width: min(880px, calc(100% - 28px));
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(15, 15, 17, 0.84);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    transform: translateX(-50%);
+}
+
+.play-panel[hidden],
+.play-cards[hidden],
+.play-toast[hidden] {
+    display: none;
+}
+
+.play-panel .play-title {
+    font-size: 1.2rem;
+}
+
+.play-panel .play-text {
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.play-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-top: 4px;
+}
+
+.play-row .btn {
+    padding-block: 11px;
+}
+
+.play-row .btn-main {
+    padding-block: 5px;
+}
+
+.play-panel kbd {
+    padding: 2px 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    font: 500 0.75rem/1.2 var(--mono);
+    color: var(--muted);
+}
+
+.play-status {
+    flex: 1 1 200px;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.play-meter {
+    margin-right: auto;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.play-skip {
+    margin-left: auto;
+    padding: 6px 2px;
+    border: 0;
+    background: none;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--faint);
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.play-skip:hover {
+    color: var(--text);
+}
+
+.play-bar {
+    flex: 1 1 160px;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.play-bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(var(--fill, 0));
+    transform-origin: left;
+    transition: transform 0.25s var(--ease);
+}
+
+.play-bar + .play-meter {
+    margin-right: 0;
+}
+
+/* --- the piece in hand, and the box -------------------------------------------------- */
+
+.glyph {
+    flex: none;
+    overflow: visible;
+    fill: rgba(255, 255, 255, 0.16);
+    stroke: currentColor;
+    stroke-width: 1;
+}
+
+.glyph-flat {
+    fill: none;
+}
+
+.glyph-glass {
+    fill: rgba(207, 232, 255, 0.4);
+}
+
+.glyph-mark {
+    fill: none;
+}
+
+.play-next {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 150px;
+    font-weight: 600;
+}
+
+/* Every kind of piece in the box, in one strip. */
+.picks {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    margin: -2px -6px 0;
+    padding: 2px 6px 8px;
+    scrollbar-width: thin;
+    touch-action: pan-x;
+}
+
+.pick {
+    flex: none;
+    display: grid;
+    justify-items: center;
+    align-content: space-between;
+    gap: 7px;
+    min-width: 62px;
+    height: 62px;
+    padding: 9px 8px 7px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--muted);
+    font: 500 0.62rem/1 var(--mono);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        border-color 0.2s ease,
+        color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.pick .glyph {
+    align-self: center;
+}
+
+.pick:hover {
+    border-color: var(--line-strong);
+    color: var(--text);
+}
+
+.pick[aria-checked="true"] {
+    border-color: var(--accent);
+    background: rgba(255, 207, 0, 0.08);
+    color: var(--text);
+}
+
+.swatches {
+    display: flex;
+    gap: 6px;
+}
+
+.swatch {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+    background: var(--paint);
+    cursor: pointer;
+    transition: transform 0.15s var(--ease);
+}
+
+.swatch:hover {
+    transform: translateY(-1px);
+}
+
+.swatch[aria-checked="true"] {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.play-tools,
+.play-view {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.play-tools {
+    margin-left: auto;
+}
+
+.tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 6px 11px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    font: 500 0.82rem/1 var(--body);
+    cursor: pointer;
+    transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.tool:hover {
+    border-color: var(--text);
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.tool[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.tool[aria-pressed="true"] kbd {
+    border-color: rgba(0, 0, 0, 0.35);
+    color: var(--accent-ink);
+}
+
+/* A line that says why something did not happen, and goes away. */
+.play-toast {
+    position: absolute;
+    top: calc(var(--nav-h) + 10px);
+    left: 50%;
+    padding: 9px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: rgba(15, 15, 17, 0.9);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
+/* Hold to launch: the button fills from the left while it is held. */
+.play-hold {
+    overflow: hidden;
+    min-width: 210px;
+    justify-content: center;
+    padding: 14px 20px !important;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+.play-hold:disabled {
+    border-color: var(--line-strong);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--muted);
+    box-shadow: none;
+    transform: none;
+    cursor: default;
+}
+
+.play-hold-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform: scaleX(var(--fill, 0));
+    transform-origin: left;
+}
+
+.play-hold-label {
+    position: relative;
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- the rolling game ------------------------------------------------------------- */
+
+.roll-stats {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-inline: auto;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.roll-far {
+    color: var(--text);
+}
+
+.roll-far b {
+    font: 600 1.35rem/1 var(--display);
+    letter-spacing: -0.02em;
+}
+
+.roll-level {
+    margin-right: 14px;
+    font-style: normal;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+/* A new level, said large across the top for a moment. */
+.roll-banner {
+    position: absolute;
+    top: 17%;
+    left: 50%;
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75);
+    transform: translateX(-50%);
+    animation: roll-banner 3.2s var(--ease) both;
+}
+
+.roll-banner[hidden] {
+    display: none;
+}
+
+.roll-banner b {
+    font: 600 clamp(2.2rem, 6vw, 3.8rem) / 1 var(--display);
+    letter-spacing: -0.03em;
+}
+
+.roll-banner span {
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(15, 15, 17, 0.72);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+@keyframes roll-banner {
+    0% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(14px) scale(0.94);
+    }
+    12%,
+    80% {
+        opacity: 1;
+        transform: translateX(-50%);
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-10px);
+    }
+}
+
+.roll-studs {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text);
+}
+
+.roll-studs i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+
+.roll-studs b {
+    font-weight: 500;
+}
+
+/* The name a gate wears while it is ahead. */
+.gate-tag {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 6px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: rgba(15, 15, 17, 0.84);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.gate-tag[hidden],
+.roll-hint[hidden],
+.roll-unlock[hidden],
+.stick[hidden] {
+    display: none;
+}
+
+.roll-hint {
+    position: absolute;
+    left: 50%;
+    bottom: max(26px, env(safe-area-inset-bottom));
+    padding: 9px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: rgba(15, 15, 17, 0.84);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
+/* What a gate has just opened, with a way to read it. */
+.roll-unlock {
+    position: absolute;
+    left: 50%;
+    bottom: max(22px, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 12px 12px 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: rgba(15, 15, 17, 0.9);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    white-space: nowrap;
+    transform: translateX(-50%);
+    animation: play-card-in 0.4s var(--ease) both;
+}
+
+.roll-unlock .btn {
+    padding: 10px 14px;
+}
+
+/* The stick a drag makes: a ring where it began, a dot where it has got to. */
+.stick {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.stick::before {
+    content: "";
+    position: absolute;
+    inset: -56px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.stick i {
+    position: absolute;
+    inset: -18px;
+    border-radius: 50%;
+    background: rgba(255, 207, 0, 0.85);
+}
+
+.shelf-locked {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    font: 600 1.05rem/1.2 var(--display);
+    color: var(--faint);
+}
+
+.shelf-locked .mono {
+    font-size: 0.72rem;
+}
+
+/* --- cards between kits ---------------------------------------------------------- */
+
+.play-cards {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(var(--nav-h) + 8px) 14px max(24px, env(safe-area-inset-bottom));
+    background: radial-gradient(ellipse at center, rgba(11, 11, 12, 0.72), rgba(11, 11, 12, 0.3) 75%);
+    touch-action: pan-y;
+}
+
+.play-card {
+    display: grid;
+    gap: 14px;
+    width: min(640px, 100%);
+    padding: clamp(22px, 4vw, 34px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(17, 17, 20, 0.93);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+    outline: none;
+    animation: play-card-in 0.5s var(--ease) both;
+}
+
+@keyframes play-card-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+.play-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.play-plan {
+    display: grid;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.play-plan li {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    color: var(--muted);
+}
+
+.play-plan b {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text);
+}
+
+.play-plan strong {
+    margin-right: 8px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.play-best {
+    font-size: 0.75rem;
+    color: var(--faint);
+}
+
+/* --- the parts of the site a level opens --------------------------------------------- */
+
+.unlock {
+    display: grid;
+    gap: 14px;
+    margin-top: 10px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+}
+
+.unlock-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.unlock-label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.unlock-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+.unlock-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    transition: color 0.2s ease;
+}
+
+.unlock-link:hover {
+    color: var(--text);
+}
+
+.unlock-lead {
+    font: 600 1.25rem/1.25 var(--display);
+    letter-spacing: -0.015em;
+}
+
+.unlock-text {
+    font-size: 0.94rem;
+    color: var(--muted);
+}
+
+.unlock-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+.unlock-stats li {
+    display: grid;
+    gap: 4px;
+}
+
+.unlock-stats b {
+    font: 600 1.5rem/1 var(--display);
+    letter-spacing: -0.02em;
+}
+
+.unlock-stats span {
+    font-size: 0.68rem;
+    line-height: 1.35;
+    color: var(--faint);
+}
+
+.roles {
+    display: grid;
+}
+
+.roles > li + li {
+    border-top: 1px solid var(--line);
+}
+
+.roles summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 14px;
+    padding: 11px 0;
+    cursor: pointer;
+    list-style: none;
+}
+
+.roles summary::-webkit-details-marker,
+.shelf summary::-webkit-details-marker {
+    display: none;
+}
+
+.role-co {
+    font-weight: 600;
+}
+
+.role-title {
+    grid-column: 1;
+    font-size: 0.875rem;
+    color: var(--muted);
+}
+
+.role-period {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    font-size: 0.72rem;
+    color: var(--faint);
+    white-space: nowrap;
+}
+
+.roles summary:hover .role-co {
+    color: var(--accent);
+}
+
+.role-bullets {
+    display: grid;
+    gap: 8px;
+    padding: 0 0 14px 16px;
+    list-style: square;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.role-bullets li::marker {
+    color: var(--accent);
+}
+
+.shelves {
+    display: grid;
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+}
+
+.shelf {
+    border-bottom: 1px solid var(--line);
+}
+
+.shelf > summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    font: 600 1.05rem/1.2 var(--display);
+    cursor: pointer;
+    list-style: none;
+}
+
+.shelf > summary .mono {
+    font-size: 0.72rem;
+    color: var(--faint);
+}
+
+.shelf > summary:hover {
+    color: var(--accent);
+}
+
+.shelf-body {
+    display: grid;
+    gap: 12px;
+    padding-bottom: 18px;
+}
+
+.items {
+    display: grid;
+    gap: 14px;
+}
+
+.item-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-weight: 600;
+}
+
+.item-title .mono {
+    flex: none;
+    font-size: 0.72rem;
+    color: var(--faint);
+}
+
+a.item-title:hover {
+    color: var(--accent);
+}
+
+.item-text {
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+/* --- small screens --------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+    .play-top {
+        gap: 12px;
+    }
+
+    .play-top .brand-name,
+    .play-steps span,
+    .play-time,
+    .play-exit-more {
+        display: none;
+    }
+
+    .play-bar {
+        flex-basis: 60px;
+    }
+
+    .roll-stats {
+        gap: 10px;
+    }
+
+    .roll-stats [data-run] {
+        display: none;
+    }
+
+    /* The run's numbers sit by the brand on a phone, so the buttons fit beside them. */
+    .roll-stats {
+        margin-inline: 0 auto;
+    }
+
+    .play-top:has(.roll-stats) {
+        gap: 9px;
+    }
+
+    .play-top:has(.roll-stats) .play-sound {
+        letter-spacing: 0.02em;
+    }
+
+    .roll-far b {
+        font-size: 1.15rem;
+    }
+
+    /* The level sits under the distance, where it costs no width. */
+    .roll-far {
+        position: relative;
+    }
+
+    .roll-level {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        margin: 3px 0 0;
+        font-size: 0.6rem;
+    }
+
+    .roll-banner span {
+        font-size: 0.66rem;
+    }
+
+    .play-tools,
+    .play-view {
+        gap: 5px;
+    }
+
+    .tool {
+        padding: 6px 9px;
+        font-size: 0.78rem;
+    }
+
+    .pick {
+        min-width: 58px;
+        height: 56px;
+    }
+
+    .play-tools {
+        margin-left: 0;
+    }
+
+    .play-next {
+        min-width: 0;
+    }
+
+    .play-panel .play-title {
+        font-size: 1.05rem;
+    }
+
+    .play-steps li {
+        padding: 5px;
+    }
+
+    .play-exit {
+        margin-left: auto;
+        padding: 8px 11px;
+        font-size: 0.8rem;
+    }
+
+    .play-panel {
+        padding: 14px 15px;
+    }
+
+    .play-panel .play-text {
+        font-size: 0.86rem;
+    }
+
+    .unlock-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .role-period {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+}
+
+@media (min-width: 721px) {
+    .play-steps {
+        margin-inline: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .play-card {
+        animation: none;
+    }
+}

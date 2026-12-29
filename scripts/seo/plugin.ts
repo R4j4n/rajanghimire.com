@@ -29,6 +29,8 @@ export function sitemapXml(postsDir: string) {
     // than a build timestamp that would change on every deploy.
     const urls: { loc: string; lastmod?: string }[] = [
         { loc: `${SITE.origin}/` },
+        // The brick-building game; built by bricks/vite.config.ts.
+        { loc: `${SITE.origin}/play/` },
         { loc: `${SITE.origin}/blog/`, lastmod: posts[0]?.date },
         ...posts.map((post) => ({ loc: `${SITE.origin}/blog/${post.slug}/`, lastmod: post.date })),
     ]

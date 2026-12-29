@@ -16,6 +16,8 @@ import { renderPage } from "./src/page"
  * the blog, robots.txt and sitemap.xml), then `build:home` copies dist-bricks/
  * over dist/, replacing the main site's index.html, and builds one more copy
  * with --base /bricks/ into dist/bricks/ so that address keeps working.
+ *
+ * There are two pages: the site (index.html) and the game (play/index.html).
  */
 const here = fileURLToPath(new URL(".", import.meta.url))
 const repo = fileURLToPath(new URL("..", import.meta.url))
@@ -35,7 +37,10 @@ function page(): Plugin {
             order: "pre",
             handler(html) {
                 const posts = readPosts(path.join(repo, "content/posts")).map(toMeta)
-                return html.replace("<!--page-->", renderPage(posts))
+                // The homepage takes its markup; the game (play/index.html) takes the post list as data.
+                return html
+                    .replace("<!--page-->", () => renderPage(posts))
+                    .replace("<!--posts-->", () => JSON.stringify(posts).replace(/</g, "\\u003c"))
             },
         },
         configureServer(server) {
@@ -67,5 +72,12 @@ export default defineConfig({
         emptyOutDir: true,
         assetsDir: "assets",
         target: "es2020",
+        rollupOptions: {
+            input: {
+                main: path.join(here, "index.html"),
+                // The game, at /play/. See src/play/game.ts.
+                play: path.join(here, "play/index.html"),
+            },
+        },
     },
 })

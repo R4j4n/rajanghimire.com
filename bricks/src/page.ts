@@ -45,7 +45,7 @@ const ARROW =
     '<svg class="arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M11 3H5M11 3v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 const DOWN =
-    '<svg class="arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2v10M7 12 3 8M7 12l4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    '<svg class="arrow arrow-down" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2v10M7 12 3 8M7 12l4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 const NAV = [
     { id: "about", label: "About" },
@@ -91,7 +91,6 @@ function heroSection() {
     <section class="stage hero" id="top" data-stage="hero">
         <div class="shell hero-inner">
             <div class="hero-main">
-                <p class="status mono" data-rise><span class="status-dot" aria-hidden="true"></span>${esc(hero.badge)}</p>
                 <h1 class="hero-title" data-rise>
                     <span class="hero-hello">Hi, I'm ${esc(meta.name)}.</span>
                     I build AI systems, one piece at a time.
@@ -100,8 +99,9 @@ function heroSection() {
             <div class="hero-side">
                 <p class="hero-lede" data-rise>${esc(hero.description)}</p>
                 <div class="hero-actions" data-rise>
-                    <a class="btn btn-main" href="#work">See the work ${DOWN}</a>
+                    <a class="btn btn-main" href="#work">See the work <span class="btn-stud">${DOWN}</span></a>
                     <a class="btn" href="${meta.resume}" target="_blank" rel="noopener">Résumé ${ARROW}</a>
+                    <a class="btn" href="/play/">Play the brick game ${ARROW}</a>
                 </div>
             </div>
         </div>
@@ -313,7 +313,7 @@ function contactSection() {
                     <p class="note">${esc(contact.intro)}</p>
                 </header>
                 <div class="contact-actions" data-reveal>
-                    <a class="btn btn-main" href="mailto:${meta.email}">${esc(meta.email)} ${ARROW}</a>
+                    <a class="btn btn-main" href="mailto:${meta.email}">${esc(meta.email)} <span class="btn-stud">${ARROW}</span></a>
                     <button class="btn" type="button" data-copy="${meta.email}">
                         <span data-copy-label>Copy address</span>
                     </button>

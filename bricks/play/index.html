@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0b0c" />
+
+    <title>Keep Rolling — an endless brick world by Rajan Ghimire</title>
+    <meta
+      name="description"
+      content="Roll a ball along an endless track that builds itself out of bricks. Every gate you pass opens a part of Rajan Ghimire's site. There is a brick-building game too."
+    />
+    <meta name="author" content="Rajan Ghimire" />
+    <meta name="robots" content="index,follow" />
+    <!-- Also served at /bricks/play/: one canonical address for both. -->
+    <link rel="canonical" href="https://rajanghimire.com/play/" />
+
+    <meta property="og:title" content="Keep Rolling — an endless brick world by Rajan Ghimire" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://rajanghimire.com/play/" />
+    <meta property="og:site_name" content="Rajan Ghimire" />
+    <meta property="og:image" content="https://rajanghimire.com/img/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:description"
+      content="An endless track that builds itself out of bricks, and a ball to keep on it. A portfolio you play."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" href="/img/hero.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/img/hero.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=DM+Sans:opsz,wght@9..40,400..600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-67Y8TD8GHE"></script>
+    <script>
+      window.dataLayer = window.dataLayer || []
+      function gtag() { dataLayer.push(arguments) }
+      gtag('js', new Date())
+      gtag('config', 'G-67Y8TD8GHE')
+    </script>
+  </head>
+  <body class="play-body">
+    <canvas class="play-scene" data-scene aria-hidden="true"></canvas>
+
+    <!-- What is here before the game starts, and all there is if it cannot:
+         a way into the site. The game replaces it. -->
+    <main class="play" data-ui>
+      <div class="play-wait">
+        <a class="brand" href="/" aria-label="Rajan Ghimire, back to the site">
+          <span class="brand-brick" aria-hidden="true"></span>
+          <span class="brand-name">Rajan Ghimire</span>
+        </a>
+        <h1 class="play-title play-title-big">Keep rolling</h1>
+        <p class="play-text mono" data-loading>Opening the box…</p>
+        <noscript><p class="play-text">The game needs scripts turned on. The site does not.</p></noscript>
+        <a class="btn" href="/">Go to the site</a>
+      </div>
+    </main>
+
+    <script type="application/json" id="posts"><!--posts--></script>
+    <script type="module" src="/src/play/main.ts"></script>
+  </body>
+</html>
